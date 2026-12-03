@@ -29,10 +29,6 @@ export class Authelia extends pulumi.ComponentResource<AutheliaArgs> {
     public readonly certificate: BackendCertificate;
 
     public readonly authHost!: pulumi.Output<string>;
-    // Verify endpoint for forward auth
-    public readonly url!: pulumi.Output<string>;
-    // Verify endpoint for basic auth
-    public readonly urlBasic!: pulumi.Output<string>;
 
     constructor(name: string, args: AutheliaArgs, opts?: pulumi.ComponentResourceOptions) {
         super('kluster:serving:Authelia', name, args, opts);
@@ -92,23 +88,8 @@ export class Authelia extends pulumi.ComponentResource<AutheliaArgs> {
             gatewayRef: args.gatewayRef,
         }, { parent: this });
 
-        // urls used for verify
-        const url = this.service.asUrl('https').apply(url => {
-            const fullUrl = new URL(url);
-            fullUrl.pathname = '/api/authz/forward-auth';
-            return fullUrl.href;
-        });
-        const urlBasic = this.service.asUrl('https').apply(url => {
-            const fullUrl = new URL(url);
-            fullUrl.pathname = '/api/verify';
-            fullUrl.searchParams.append('auth', 'basic');
-            return fullUrl.href;
-        });
-
         setAndRegisterOutputs(this, {
             authHost: pulumi.interpolate`${args.subdomain}.${args.domain}`,
-            url,
-            urlBasic,
         });
     }
 
