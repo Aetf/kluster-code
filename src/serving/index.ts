@@ -146,9 +146,14 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
             gatewayRef: this.gateway,
         }, { parent: this });
 
+        // The checks ask the portal at its public authorization endpoints, by
+        // its public name, whose certificate Traefik verifies against its
+        // system roots (rfc-008 §3.5,
+        // https://github.com/Aetf/kluster/blob/main/docs/rfc/rfc-008-workload-migration.md).
+        const authz = pulumi.interpolate`https://auth.${args.domain}/api/authz`;
         this.middlewareAuth = new Middleware('auth', {
             forwardAuth: {
-                address: authelia.url,
+                address: pulumi.interpolate`${authz}/forward-auth`,
                 // this is safe because traefik sanitize all forwarded header
                 // before handling req to middlewares
                 trustForwardHeader: true,
@@ -158,15 +163,11 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
                     "Remote-Email",
                     "Remote-Groups",
                 ],
-                tls: {
-                    caSecret: authelia.certificate.secretName,
-                    certSecret: traefik.certificate.secretName,
-                }
             }
         }, { parent: authelia });
         this.middlewareAuthBasic = new Middleware('auth-basic', {
             forwardAuth: {
-                address: authelia.urlBasic,
+                address: pulumi.interpolate`${authz}/forward-auth-basic`,
                 // this is safe because traefik sanitize all forwarded header
                 // before handling req to middlewares
                 trustForwardHeader: true,
@@ -176,10 +177,6 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
                     "Remote-Email",
                     "Remote-Groups",
                 ],
-                tls: {
-                    caSecret: authelia.certificate.secretName,
-                    certSecret: traefik.certificate.secretName,
-                }
             }
         }, { parent: authelia });
 
