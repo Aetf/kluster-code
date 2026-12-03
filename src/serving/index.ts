@@ -150,6 +150,9 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
         // its public name, whose certificate Traefik verifies against its
         // system roots (rfc-008 §3.5,
         // https://github.com/Aetf/kluster/blob/main/docs/rfc/rfc-008-workload-migration.md).
+        // The middlewares are Serving's, not the Authelia component's; their
+        // alias is their URN as that component's children, which Pulumi
+        // matches to update them rather than replace them.
         const authz = pulumi.interpolate`https://auth.${args.domain}/api/authz`;
         this.middlewareAuth = new Middleware('auth', {
             forwardAuth: {
@@ -164,7 +167,7 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
                     "Remote-Groups",
                 ],
             }
-        }, { parent: authelia });
+        }, { parent: this, aliases: [{ parent: authelia }] });
         this.middlewareAuthBasic = new Middleware('auth-basic', {
             forwardAuth: {
                 address: pulumi.interpolate`${authz}/forward-auth-basic`,
@@ -178,7 +181,7 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
                     "Remote-Groups",
                 ],
             }
-        }, { parent: authelia });
+        }, { parent: this, aliases: [{ parent: authelia }] });
 
         this.registerOutputs({
             crdsReady: this.crdsReady,
