@@ -168,6 +168,28 @@ export class BaseCluster extends pulumi.ComponentResource<BaseClusterArgs> {
                 },
             },
         }, { parent: this });
+
+        // The cluster resolves every name from public resolvers. Its nodes
+        // span the home and the VPS, and the VPS has no route to the home's
+        // `lan` addresses that the home's resolvers answer with, so a name
+        // resolves here as it does on the internet (rfc-008 §3.5,
+        // https://github.com/Aetf/kluster/blob/main/docs/rfc/rfc-008-workload-migration.md).
+        // k3s's packaged Corefile imports `*.override` from this optional
+        // ConfigMap into its `.:53` block ahead of its own
+        // `forward . /etc/resolv.conf`, and CoreDNS evaluates a block's
+        // `forward` plugins in the order they are listed, so this one answers
+        // every name; its `reload` plugin picks the file up without a
+        // restart. k3s's own `coredns` ConfigMap is not edited: k3s rewrites
+        // it from its packaged manifest on every start.
+        new k8s.core.v1.ConfigMap("coredns-custom", {
+            metadata: {
+                name: "coredns-custom",
+                namespace: "kube-system",
+            },
+            data: {
+                "upstream.override": "forward . 1.1.1.1 9.9.9.9",
+            },
+        }, { parent: this, deleteBeforeReplace: true });
     }
 
     protected async initialize(args: pulumi.Inputs): Promise<BaseClusterArgs> {
