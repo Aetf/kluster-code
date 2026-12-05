@@ -17,7 +17,6 @@ Traefik 3.7. The migration was then completed in full; the
 
 | Service                | Ingress Type | Notes                                                           |
 | :--------------------- | :----------- | :------------------------------------------------------------- |
-| **Authelia**           | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS).                            |
 | **Jellyfin**           | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS).                            |
 | **K8s Dashboard**      | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS). Not currently deployed.   |
 | **Dufs (dav)**         | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS), basic auth.               |

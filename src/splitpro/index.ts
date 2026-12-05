@@ -44,8 +44,8 @@ interface SplitproArgs {
     /**
      * NextAuth session secret plus the plaintext side of the Authelia OIDC
      * client. Keys `nextauth_secret`, `oidc_client_id`, `oidc_client_secret`;
-     * the client id and secret must match what Authelia is given in
-     * serving/authelia-static/01-oidc.yaml.
+     * the client id and secret must match the portal's client registry,
+     * `conventions.sso.CLIENTS` in Aetf/kluster.
      */
     authSecret: SealedSecret,
     /** Opt-in: browser push notifications for recurring expenses. */
@@ -121,8 +121,8 @@ export class Splitpro extends pulumi.ComponentResource<SplitproArgs> {
                     'NEXTAUTH_SECRET': args.authSecret.asEnvValue('nextauth_secret'),
 
                     // The callback path is derived from the lowercased OIDC_NAME,
-                    // so this has to match the redirect_uri registered in
-                    // serving/authelia-static/01-oidc.yaml.
+                    // so this has to match the redirect_uri the portal's client
+                    // registry holds (`conventions.sso.CLIENTS` in Aetf/kluster).
                     'OIDC_NAME': 'authelia',
                     'OIDC_CLIENT_ID': args.authSecret.asEnvValue('oidc_client_id'),
                     'OIDC_CLIENT_SECRET': args.authSecret.asEnvValue('oidc_client_secret'),

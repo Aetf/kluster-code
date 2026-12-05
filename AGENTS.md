@@ -30,13 +30,10 @@ This area manages external access, SSL/TLS termination, and authentication.
   - Supports `ExternalName` services, allowing routing to services outside the cluster or in different namespaces.
   - Uses `BackendCertificate` for internal TLS and SNI strictness.
 
-- **Authelia Authentication**:
-  - Provides a centralized identity and access management (IDAM) system.
-  - Supports **OIDC** (OpenID Connect) for modern applications and **ForwardAuth** for legacy or simple proxy-based authentication.
-  - Integrated with Traefik via dedicated `Middleware` (one for standard OIDC/ForwardAuth, one for Basic Auth).
-  - Backed by **Redis** for high-performance session management.
-  - Configuration is highly modular, using `FileSecret` for sensitive credentials and environment-based templating for dynamic configuration.
-  - Configured with clients for services like **Immich**, **Jellyfin**, and **Grafana**.
+- **Authentication**:
+  - The portal, Authelia at `auth.<domain>`, runs in the next-generation cluster (Aetf/kluster), which holds its OIDC clients in `conventions.sso.CLIENTS`.
+  - Applications that speak **OIDC** (Immich, Jellyfin, Grafana, Matrix, SplitPro) sign in through it by its public name.
+  - Traefik's two `Middleware`s, `auth` and `auth-basic`, send each request they guard to the portal's public `/api/authz/forward-auth` and `/api/authz/forward-auth-basic` endpoints.
 
 - **Certificate Management**:
   - Uses `cert-manager` to automate the issuance and renewal of SSL certificates.
@@ -81,7 +78,7 @@ The cluster leverages operators and standardized Helm charts to manage stateful 
 
 - **PostgreSQL (CloudNativePG)**:
   - Managed by the **CloudNativePG** operator, which provides high availability, automated failover, and point-in-time recovery for PostgreSQL databases.
-  - Used for critical applications like **Immich** and **Authelia** (likely for its internal user database).
+  - Used for critical applications like **Immich**.
   - Deployed in a standalone or clustered configuration depending on the application's requirements.
 
 - **Redis (Key-Value Store)**:
@@ -90,7 +87,7 @@ The cluster leverages operators and standardized Helm charts to manage stateful 
   - Features:
     - Dedicated `masterService` abstraction for easy internal connectivity.
     - Integration with `SealedSecret` for password management.
-    - Used by **Authelia** for session caching and **JuiceFS** for metadata storage.
+    - Used by **Immich** for its job queue and **JuiceFS** for metadata storage.
 
 ## Storage Infrastructure
 
@@ -161,7 +158,7 @@ The cluster hosts a variety of user-facing applications, each with tailored infr
 To ensure reliable alert delivery and system notifications, the cluster maintains a centralized mail relay.
 
 - **Exim SMTP Relay**:
-  - Acts as a "smarthost" relay for all internal cluster services (e.g., Authelia, Grafana).
+  - Acts as a "smarthost" relay for all internal cluster services (e.g., Grafana).
   - **Upstream Relay**: Configured to use **Gmail** (smtp.gmail.com:587) for final delivery, authenticated via `SealedSecret`.
   - **Security**:
     - **TLS**: Uses `BackendCertificate` for encrypted communication within the cluster.
