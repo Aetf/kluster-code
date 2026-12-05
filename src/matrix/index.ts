@@ -39,10 +39,9 @@ export class Matrix extends pulumi.ComponentResource<MatrixArgs> {
 
         this.port = pulumi.output(8008);
 
-        // Plaintext side of the Authelia OIDC client. The hashed counterpart
-        // lives in serving/authelia.ts (OIDC_CLIENTS_MATRIX_*) and the client
-        // block in serving/authelia-static/01-oidc.yaml; the config template
-        // below splices these into static/continuwuity.toml.
+        // Plaintext side of the Authelia OIDC client. The portal's side is
+        // its client registry, `conventions.sso.CLIENTS` in Aetf/kluster;
+        // the config template below splices these into static/continuwuity.toml.
         const secret = new SealedSecret(name, {
             spec: {
                 encryptedData: {

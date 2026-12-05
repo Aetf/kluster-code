@@ -7,7 +7,6 @@ import { Service } from "#src/utils";
 import * as crds from '#src/crds';
 
 import { Traefik, Middleware } from "./traefik";
-import { Authelia } from "./authelia";
 import { FrontendService, FrontendServiceArgs } from "./service";
 
 export { Middleware, TLSOption } from "./traefik";
@@ -137,22 +136,10 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
             namespace: gateway.metadata.namespace,
         };
 
-        const authelia = new Authelia('authelia', {
-            base: args.base,
-            crdsReady: this.crdsReady,
-            domain: args.domain,
-            subdomain: 'auth',
-            smtp: args.smtp,
-            gatewayRef: this.gateway,
-        }, { parent: this });
-
         // The checks ask the portal at its public authorization endpoints, by
         // its public name, whose certificate Traefik verifies against its
         // system roots (rfc-008 §3.5,
         // https://github.com/Aetf/kluster/blob/main/docs/rfc/rfc-008-workload-migration.md).
-        // The middlewares are Serving's, not the Authelia component's; their
-        // alias is their URN as that component's children, which Pulumi
-        // matches to update them rather than replace them.
         const authz = pulumi.interpolate`https://auth.${args.domain}/api/authz`;
         this.middlewareAuth = new Middleware('auth', {
             forwardAuth: {
@@ -167,7 +154,7 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
                     "Remote-Groups",
                 ],
             }
-        }, { parent: this, aliases: [{ parent: authelia }] });
+        }, { parent: this });
         this.middlewareAuthBasic = new Middleware('auth-basic', {
             forwardAuth: {
                 address: pulumi.interpolate`${authz}/forward-auth-basic`,
@@ -181,7 +168,7 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
                     "Remote-Groups",
                 ],
             }
-        }, { parent: this, aliases: [{ parent: authelia }] });
+        }, { parent: this });
 
         this.registerOutputs({
             crdsReady: this.crdsReady,
