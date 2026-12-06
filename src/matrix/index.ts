@@ -139,7 +139,10 @@ export class Matrix extends pulumi.ComponentResource<MatrixArgs> {
             // Pass the overrides through asDeploymentSpec: it returns a
             // pulumi.Output, so spreading it here would drop these siblings.
             spec: pb.asDeploymentSpec({
-                replicas: 1,
+                // The application serves from the next-generation cluster
+                // (Aetf/kluster), so this Deployment runs no pod; its claims
+                // stay for the way back.
+                replicas: 0,
                 // No horizontal scaling, and the RWO data volume breaks if a
                 // second pod overlaps with the old one.
                 strategy: { type: 'Recreate' },

@@ -158,7 +158,12 @@ export class Dufs extends pulumi.ComponentResource<DufsArgs> {
                     "reloader.stakater.com/search": "true"
                 }
             },
-            spec: pb.asDeploymentSpec(),
+            spec: pb.asDeploymentSpec({
+                // The application serves from the next-generation cluster
+                // (Aetf/kluster), so this Deployment runs no pod; its claims
+                // stay for the way back.
+                replicas: 0,
+            }),
         }, { parent: this });
 
         const service = serviceFromDeployment(name, deployment, {
