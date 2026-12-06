@@ -303,6 +303,10 @@ export class Syncthing extends pulumi.ComponentResource<SyncthingArgs> {
                 }
             },
             spec: pb.asDeploymentSpec({
+                // The application serves from the next-generation cluster
+                // (Aetf/kluster), so this Deployment runs no pod; its claims
+                // stay for the way back.
+                replicas: 0,
                 strategy: {
                     // syncthing needs exclusive access to pvc, otherwise it will error out as resource busy
                     type: 'Recreate'
@@ -419,6 +423,10 @@ export class SyncthingDiscosrv extends pulumi.ComponentResource<SyncthingDiscosr
                 }
             },
             spec: pb.asDeploymentSpec({
+                // The application serves from the next-generation cluster
+                // (Aetf/kluster), so this Deployment runs no pod; its claim
+                // stays for the way back.
+                replicas: 0,
                 strategy: {
                     // stdiscosrv needs exclusive access to pvc, otherwise it will error out as resource busy
                     type: 'Recreate'
