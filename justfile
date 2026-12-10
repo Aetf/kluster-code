@@ -14,18 +14,6 @@ docker-vchord:
       -t "$tag"
     buildah push "$tag"
 
-# pg_cron, for splitpro's recurring expenses
-docker-pgcron:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    set -a; source docker/pgcron-cnpg.conf; set +a
-    tag="ghcr.io/aetf/pgcron-cnpg:${PG_MAJOR}.${PG_MINOR}-${PG_FLAVOR}-${PG_DISTRO}-${PGCRON_REV}"
-    buildah bud -f docker/pgcron-cnpg.Containerfile \
-      --build-arg-file docker/pgcron-cnpg.conf \
-      --annotation org.opencontainers.image.source=https://github.com/Aetf/kluster-code \
-      -t "$tag"
-    buildah push "$tag"
-
 updatecrd:
     npm run crds
 

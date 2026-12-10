@@ -52,9 +52,13 @@ export class Nginx extends pulumi.ComponentResource<NginxArgs> {
             containers: [{
                 name,
                 image: versions.image.nginx,
+                // The doors' sites serve from this Deployment until the
+                // next-generation cluster's Wave B takes them. Under a 50m CPU
+                // limit it stops answering; 500m and 64Mi are the limits it
+                // serves under.
                 resources: {
                     requests: { cpu: "10m", memory: "8Mi" },
-                    limits: { cpu: "50m", memory: "16Mi" }
+                    limits: { cpu: "500m", memory: "64Mi" }
                 },
                 ports: {
                     https: 8443,
