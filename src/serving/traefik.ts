@@ -78,8 +78,8 @@ export class Traefik extends pulumi.ComponentResource<TraefikArgs> {
                 providers: {
                     kubernetesGateway: {
                         enabled: true,
-                        // TLSRoute and TCPRoute support (experimental channel)
-                        // Required for stdiscosrv TLS passthrough via TLSRoute
+                        // TLSRoute and TCPRoute support (experimental channel),
+                        // which a TLS passthrough listener's routes need
                         experimentalChannel: true,
                     },
                     kubernetesCRD: {

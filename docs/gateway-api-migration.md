@@ -19,16 +19,13 @@ Traefik 3.7. The migration was then completed in full; the
 | :--------------------- | :----------- | :------------------------------------------------------------- |
 | **Jellyfin**           | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS).                            |
 | **K8s Dashboard**      | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS). Not currently deployed.   |
-| **Dufs (dav)**         | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS), basic auth.               |
 | **Transmission (bt)**  | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS). Not currently deployed.   |
 | **Nginx Static**       | Gateway API  | One HTTPRoute + BackendTLSPolicy per static site.              |
-| **Syncthing GUI**      | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS).                           |
 | **Immich**             | Gateway API  | HTTPRoute, no mTLS.                                            |
 | **Home Assistant**     | Gateway API  | HTTPRoute; selector-less service + manual endpoints; access-log suppression on `/api/webhook/` via IngressRoute. |
 | **Spoolman**           | Gateway API  | HTTPRoute, auth.                                               |
 | **Grafana (mon)**      | Gateway API  | HTTPRoute.                                                     |
 | **Minecraft dynmap**   | Gateway API  | HTTPRoute.                                                     |
-| **Syncthing Discosrv** | Gateway API  | **TLSRoute passthrough** — backend terminates TLS itself.     |
 
 ---
 
@@ -55,8 +52,8 @@ Traefik 3.7. The migration was then completed in full; the
   `HTTPS`/`Terminate` listener on port 8443, referencing the wildcard
   `Certificate` Secret. SNI demultiplexes to the matching listener.
 - **Passthrough listeners**: for each host in `passthroughHosts`, a
-  `TLS`/`Passthrough` listener with no `certificateRefs`. Currently
-  `syncapi.unlimited-code.works` (stdiscosrv).
+  `TLS`/`Passthrough` listener with no `certificateRefs`, for a backend
+  that terminates TLS itself. The stack declares none.
 - Gateway API CRDs are installed from the **experimental** channel and must
   match the `sigs.k8s.io/gateway-api` version linked into the deployed
   Traefik (currently **v1.5.1** for Traefik 3.7.x) — a mismatch breaks the
@@ -79,14 +76,6 @@ Single emission path (no more dual-emit). Depending on args it emits:
   `route.observability.accessLogs: false`. The `kubernetesGateway` provider
   ignores per-route observability annotations on HTTPRoute, so an
   IngressRoute is required to actually disable access logging for a path.
-
-### stdiscosrv TLS passthrough
-
-`SyncthingDiscosrv` needs client device certificates. It terminates TLS
-itself using a dedicated Let's Encrypt `FrontendCertificate` and is exposed
-via a `TLSRoute` on the Gateway's Passthrough listener — the Gateway routes
-by SNI without terminating TLS, so client device certs reach stdiscosrv
-directly (no `passTLSClientCert` header forwarding).
 
 ---
 

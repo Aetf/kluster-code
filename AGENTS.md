@@ -32,7 +32,7 @@ This area manages external access, SSL/TLS termination, and authentication.
 
 - **Authentication**:
   - The portal, Authelia at `auth.<domain>`, runs in the next-generation cluster (Aetf/kluster), which holds its OIDC clients in `conventions.sso.CLIENTS`.
-  - Applications that speak **OIDC** (Immich, Jellyfin, Grafana, Matrix, SplitPro) sign in through it by its public name.
+  - Applications that speak **OIDC** (Immich, Jellyfin, Grafana) sign in through it by its public name.
   - Traefik's two `Middleware`s, `auth` and `auth-basic`, send each request they guard to the portal's public `/api/authz/forward-auth` and `/api/authz/forward-auth-basic` endpoints.
 
 - **Certificate Management**:
@@ -136,16 +136,6 @@ The cluster hosts a variety of user-facing applications, each with tailored infr
     - **Internal (LAN)**: Exposed via a dedicated `LoadBalancer` service on the `homelan` pool for high-bandwidth local streaming.
   - **Storage**: Mounts a large-scale media library via `NodePV`.
   - **Certificate**: Uses `BackendCertificate` with **PKCS12** support for native TLS.
-
-### Synchronization & File Sharing
-
-- **Syncthing**:
-  - Provides peer-to-peer file synchronization.
-  - Uses a dedicated discovery server (`stdiscosrv`) for efficient peer finding.
-  - Backed by **JuiceFS** for cross-node file consistency.
-- **Dufs (WebDAV)**:
-  - A lightweight file server for quick WebDAV access.
-  - Integrated with **Authelia** for secure file browsing.
 
 ### Utility & Specialized Apps
 

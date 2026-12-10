@@ -32,8 +32,9 @@ interface ServingArgs {
     domain: pulumi.Input<string>,
     certificates: ({ main: string } & FrontendCertificateArgs)[],
 
-    // Hostnames for TLS passthrough listeners (e.g. stdiscosrv).
-    // A separate Gateway listener with mode=Passthrough is created for each.
+    // Hostnames for TLS passthrough listeners, each the host of a
+    // FrontendService with tlsPassthrough. A separate Gateway listener with
+    // mode=Passthrough is created for each.
     passthroughHosts?: string[],
 }
 
@@ -73,7 +74,7 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
         });
 
         // Build Gateway listeners — one HTTPS (Terminate) listener per TLD cert,
-        // plus optional TLS Passthrough listeners for special services (e.g. stdiscosrv).
+        // plus a TLS Passthrough listener for each of passthroughHosts.
         const httpsListeners = args.certificates.flatMap((certArgs, i) => {
             const certObj = this.certificates[i];
             const baseProperties = {

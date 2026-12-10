@@ -94,7 +94,6 @@ Note that the trailing slash is important.
             + authelia
             + nextcloud nginx frontend
             + exim
-            + syncthing-discosrv
         + - [x] use [Reloader](https://github.com/stakater/Reloader) to notify and reload internal services when cert reneal
     * - [x] create issuer: let's encrypt
     * - [x] manage cluster CA signed cert for dashboard
@@ -123,18 +122,6 @@ Note that the trailing slash is important.
     * move mariadb in nextcloud to a shared service using statefulset
         + how does statefulset's pvc template works?
     * make authelia connect to mariadb instead of sqlite
-- - [x] run syncthing inside k8s
-    * ~~setup nodepv~~ use juicefs now
-    * - [x] tcp forwarding for btsync
-    * syncthing needs the follow certs
-        + permanent cert for device ID (this seems can be self generated, needs testing)
-            + how to import existing ones
-        + regular svc cert for GUI https
-    * manage the certs using cert-manager?
-    * use the syncthing/syncthing docker image
-    * - [x] syncthing-discorv needs cert-unlimited-code.works
-        + - [x] there's also syncthing/discorv image
-    * maybe not possible? maybe just deploy syncthing and etc as NodeIP Service
 - - [x] run hath inside k8s
     * note the open port
 - - [ ] check nofile: `sudo lsof | awk '{print $1 $2}' | sort | uniq -c | sort -n | tee ~/lsof.txt`
@@ -154,8 +141,6 @@ Note that the trailing slash is important.
     * should be supported out of box
     * need testing
 - - [ ] use Ed25519 for dkim key
-- - [x] replace nextcloud with [dufs](https://github.com/sigoden/dufs)
-    * protect this with http basic auth, using authelia, see https://github.com/authelia/authelia/pull/1563
 - - [ ] renew leaf certificates when the ca cert is renewed
     * currently this has be done manually: `k cert-manager renew -A -l 'unlimited-code.works/cert-type=backend'`
     * Maybe trigger a script after renew: https://github.com/Werkspot/k8s-event-listener
