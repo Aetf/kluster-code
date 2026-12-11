@@ -130,7 +130,13 @@ export class Hath extends pulumi.ComponentResource<HathArgs> {
             // serving a stale copy of the cache. Take the old pod down first;
             // hath is a single instance either way, so a rolling update buys
             // nothing.
-            spec: pb.asDeploymentSpec({ strategy: { type: 'Recreate' } }),
+            spec: pb.asDeploymentSpec({
+                // The application serves from the next-generation cluster
+                // (Aetf/kluster), so this Deployment runs no pod; its claim
+                // stays for the way back.
+                replicas: 0,
+                strategy: { type: 'Recreate' },
+            }),
         }, { parent: this });
         const service = serviceFromDeployment(name, deployment, {
             metadata: {
