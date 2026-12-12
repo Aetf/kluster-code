@@ -111,7 +111,12 @@ export class EmailProxy extends pulumi.ComponentResource<EmailProxyArgs> {
                     "reloader.stakater.com/search": "true"
                 }
             },
-            spec: pb.asDeploymentSpec(),
+            spec: pb.asDeploymentSpec({
+                // The application serves from the next-generation cluster
+                // (Aetf/kluster), so this Deployment runs no pod; its claim
+                // stays for the way back.
+                replicas: 0,
+            }),
         }, { parent: this });
 
         // LAN-only service; no ingress, no auth -- IMAP straight from HA.
