@@ -77,12 +77,7 @@ export class Spoolman extends pulumi.ComponentResource<SpoolmanArgs> {
                     "reloader.stakater.com/search": "true"
                 }
             },
-            spec: pb.asDeploymentSpec({
-                // The application serves from the next-generation cluster
-                // (Aetf/kluster), so this Deployment runs no pod; its claim
-                // stays for the way back.
-                replicas: 0,
-            }),
+            spec: pb.asDeploymentSpec(),
         }, { parent: this });
 
         const service = serviceFromDeployment(name, deployment, {

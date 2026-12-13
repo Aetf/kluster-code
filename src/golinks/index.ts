@@ -73,12 +73,7 @@ export class GoLinks extends pulumi.ComponentResource<GoLinksArgs> {
         });
 
         const deployment = new kx.Deployment(name, {
-            spec: pb.asDeploymentSpec({
-                // The application serves from the next-generation cluster
-                // (Aetf/kluster), so this Deployment runs no pod; its claim
-                // stays for the way back.
-                replicas: 0,
-            }),
+            spec: pb.asDeploymentSpec(),
         }, { parent: this });
 
         // LAN-only service; the UDM caddy reverse-proxies to this port on
