@@ -19,8 +19,6 @@ export class Jellyfin extends pulumi.ComponentResource<JellyfinArgs> {
 
         pulumi.output(args).apply(args => {
             // config should be persisted, so use stable for storage
-            // jfs isn't a good fit as this will run on homelab with limited up
-            // bw to S3
             const configPvc = args.serving.base.createLocalStoragePVC(`${name}-config`, {
                 storageClassName: args.serving.base.localStableStorageClass.metadata.name,
                 resources: {
@@ -156,8 +154,6 @@ export class Jellyfin extends pulumi.ComponentResource<JellyfinArgs> {
                 targetService: service,
                 enableMTls: true,
                 backendCert: cert,
-                // Jellyfin will itself connect to Authelia using OpenID Connect
-                enableAuth: false,
             });
         });
     }

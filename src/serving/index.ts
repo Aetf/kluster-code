@@ -6,7 +6,7 @@ import { FrontendCertificateArgs } from "#src/base-cluster/certs";
 import { Service } from "#src/utils";
 import * as crds from '#src/crds';
 
-import { Traefik, Middleware } from "./traefik";
+import { Traefik } from "./traefik";
 import { FrontendService, FrontendServiceArgs } from "./service";
 
 export { Middleware, TLSOption } from "./traefik";
@@ -46,8 +46,6 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
     public readonly gateway: GatewayRef;
 
     public readonly crdsReady: pulumi.Output<pulumi.CustomResource[]>;
-    public readonly middlewareAuth: Middleware;
-    public readonly middlewareAuthBasic: Middleware;
 
     constructor(name: string, args: ServingArgs, opts?: pulumi.ComponentResourceOptions) {
         super('kluster:Serving', name, args, opts);
@@ -137,40 +135,6 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
             namespace: gateway.metadata.namespace,
         };
 
-        // The checks ask the portal at its public authorization endpoints, by
-        // its public name, whose certificate Traefik verifies against its
-        // system roots (rfc-008 §3.5,
-        // https://github.com/Aetf/kluster/blob/main/docs/rfc/rfc-008-workload-migration.md).
-        const authz = pulumi.interpolate`https://auth.${args.domain}/api/authz`;
-        this.middlewareAuth = new Middleware('auth', {
-            forwardAuth: {
-                address: pulumi.interpolate`${authz}/forward-auth`,
-                // this is safe because traefik sanitize all forwarded header
-                // before handling req to middlewares
-                trustForwardHeader: true,
-                authResponseHeaders: [
-                    "Remote-User",
-                    "Remote-Name",
-                    "Remote-Email",
-                    "Remote-Groups",
-                ],
-            }
-        }, { parent: this });
-        this.middlewareAuthBasic = new Middleware('auth-basic', {
-            forwardAuth: {
-                address: pulumi.interpolate`${authz}/forward-auth-basic`,
-                // this is safe because traefik sanitize all forwarded header
-                // before handling req to middlewares
-                trustForwardHeader: true,
-                authResponseHeaders: [
-                    "Remote-User",
-                    "Remote-Name",
-                    "Remote-Email",
-                    "Remote-Groups",
-                ],
-            }
-        }, { parent: this });
-
         this.registerOutputs({
             crdsReady: this.crdsReady,
         });
@@ -182,22 +146,15 @@ export class Serving extends pulumi.ComponentResource<ServingArgs> {
 
     public createFrontendService(
         name: string,
-        args: Omit<FrontendServiceArgs, 'gatewayRef'> & { enableAuth?: boolean, enableBasicAuth?: boolean },
+        args: Omit<FrontendServiceArgs, 'gatewayRef'>,
         opts?: Omit<pulumi.ComponentResourceOptions, 'parent'>
     ): FrontendService {
-        const enableAuth = args.enableAuth ?? false;
-        const enableBasicAuth = args.enableBasicAuth ?? false;
-        delete args['enableAuth'];
-        delete args['enableBasicAuth'];
         return new FrontendService(name, {
             ...args,
             gatewayRef: this.gateway,
-            middlewares: pulumi.output(args.middlewares)
-                .apply(ms => [
-                    ...(enableAuth ?? false) ? [this.middlewareAuth] : [],
-                    ...(enableBasicAuth ?? false) ? [this.middlewareAuthBasic] : [],
-                    ...ms ?? [],
-                ])
+            // Every front's route goes through a chain Middleware of its own,
+            // empty unless the caller hands it middlewares.
+            middlewares: args.middlewares ?? [],
         }, {
             ...opts ?? {},
             parent: this,

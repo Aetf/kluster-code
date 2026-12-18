@@ -26,8 +26,6 @@ export class Shoko extends pulumi.ComponentResource<ShokoArgs> {
 
         pulumi.output(args).apply(args => {
             // config should be persisted, so use stable for storage
-            // jfs isn't a good fit as this will run on homelab with limited up
-            // bw to S3
             const configPvc = args.base.createLocalStoragePVC(`${name}-config`, {
                 storageClassName: args.base.localStableStorageClass.metadata.name,
                 resources: {

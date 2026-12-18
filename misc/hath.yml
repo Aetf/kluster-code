@@ -26,13 +26,4 @@ spec:
     hostPath:
       path: /mnt/s3ql/hath
       type: Directory
-  affinity:
-    podAffinity:
-      requiredDuringSchedulingIgnoredDuringExecution:
-      - topologyKey: 'kubernetes.io/hostname'
-        labelSelector:
-          matchLabels:
-            'app.kubernetes.io/instance': 'juicefs-redis'
-            'app.kubernetes.io/component': 'master'
-        namespaces: ['kube-system']
 
