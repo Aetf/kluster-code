@@ -18,12 +18,7 @@ Traefik 3.7. The migration was then completed in full; the
 | Service                | Ingress Type | Notes                                                           |
 | :--------------------- | :----------- | :------------------------------------------------------------- |
 | **Jellyfin**           | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS).                            |
-| **K8s Dashboard**      | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS). Not currently deployed.   |
-| **Transmission (bt)**  | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS). Not currently deployed.   |
-| **Nginx Static**       | Gateway API  | One HTTPRoute + BackendTLSPolicy per static site.              |
 | **Immich**             | Gateway API  | HTTPRoute, no mTLS.                                            |
-| **Home Assistant**     | Gateway API  | HTTPRoute; selector-less service + manual endpoints; access-log suppression on `/api/webhook/` via IngressRoute. |
-| **Spoolman**           | Gateway API  | HTTPRoute, auth.                                               |
 | **Grafana (mon)**      | Gateway API  | HTTPRoute.                                                     |
 | **Minecraft dynmap**   | Gateway API  | HTTPRoute.                                                     |
 

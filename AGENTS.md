@@ -14,7 +14,7 @@ This project manages a k3s cluster configuration using Pulumi with the Node.js r
 
 - **`src/index.ts`**: The main entry point. It orchestrates the deployment of the base cluster, infrastructure services, and various user applications.
 - **`src/base-cluster/`**: Contains the core infrastructure setup.
-  - **`BaseCluster`**: Installs essential services: `cert-manager` (with Let's Encrypt and private CA), `sealed-secrets`, `local-path-provisioner`, `JuiceFS`, `reloader`, and `node-feature-discovery`.
+  - **`BaseCluster`**: Installs essential services: `cert-manager` (with Let's Encrypt and private CA), `sealed-secrets`, `local-path-provisioner`, `reloader`, and `node-feature-discovery`.
   - **`Nodes`**: Manages cluster node information and provides selectors.
   - **`Certs`**: Handles frontend and backend certificate generation.
 
@@ -33,7 +33,6 @@ This area manages external access, SSL/TLS termination, and authentication.
 - **Authentication**:
   - The portal, Authelia at `auth.<domain>`, runs in the next-generation cluster (Aetf/kluster), which holds its OIDC clients in `conventions.sso.CLIENTS`.
   - Applications that speak **OIDC** (Immich, Jellyfin, Grafana) sign in through it by its public name.
-  - Traefik's two `Middleware`s, `auth` and `auth-basic`, send each request they guard to the portal's public `/api/authz/forward-auth` and `/api/authz/forward-auth-basic` endpoints.
 
 - **Certificate Management**:
   - Uses `cert-manager` to automate the issuance and renewal of SSL certificates.
@@ -46,7 +45,6 @@ This area manages external access, SSL/TLS termination, and authentication.
   - Automatically creates:
     - An `ExternalName` service pointing to the backend deployment.
     - A Kubernetes `Ingress` resource with necessary Traefik annotations.
-    - Integration with Authelia middleware for optional authentication.
     - TLS configuration using the correct certificates based on the hostname.
 - **`src/utils.ts`**: Contains critical helper classes and extensions:
   - `HelmChart`: Simplified Helm chart management with versioning from config.
@@ -87,7 +85,7 @@ The cluster leverages operators and standardized Helm charts to manage stateful 
   - Features:
     - Dedicated `masterService` abstraction for easy internal connectivity.
     - Integration with `SealedSecret` for password management.
-    - Used by **Immich** for its job queue and **JuiceFS** for metadata storage.
+    - Used by **Immich** for its job queue.
 
 ## Storage Infrastructure
 
@@ -99,17 +97,6 @@ The cluster employs a tiered storage strategy to balance performance, persistenc
     - `local-path`: Uses `Delete` policy for transient data.
     - `local-path-stable`: Uses `Retain` policy for important persistent data.
   - Configured with `WaitForFirstConsumer` binding mode to ensure volumes are created on the correct node where the pod is scheduled.
-
-- **JuiceFS (Shared Storage)**:
-  - A POSIX-compliant shared file system built on top of object storage.
-  - **Architecture**:
-    - **Metadata**: Stored in a dedicated **Redis** instance (managed via `Redis` component) for low-latency operations.
-    - **Data**: Stored in an **S3 bucket** (AWS US-East-1) for massive scalability and durability.
-  - **Performance Optimizations**:
-    - Uses `writeback_cache` to speed up write operations.
-    - `upload-delay=10s`: Buffers small writes locally before uploading to S3, reducing API calls and improving responsiveness.
-    - Configured with `cache-dir` on local node storage for read caching.
-  - Deployed via Helm with custom patches to enable `format-in-pod` for data encryption support.
 
 - **Static Node PVs (`NodePV`)**:
   - A custom abstraction for manually binding a specific host path on a specific node to a PVC.
@@ -125,8 +112,7 @@ The cluster hosts a variety of user-facing applications, each with tailored infr
 - **Immich (Photos)**:
   - **Database**: Uses a dedicated **CloudNativePG** cluster with a custom image containing `pgvecto.rs` for AI-powered features. Backups are stored in **Google Cloud Storage (GCS)**.
   - **Cache**: Employs a dedicated **Redis** instance for high-performance task queuing.
-  - **Storage**: Large-scale storage (50Ti) provided via **JuiceFS** for the library, with local SSDs for database and cache.
-  - **Scheduling**: Uses pod affinity to run on nodes with low latency to the JuiceFS metadata server.
+  - **Storage**: The library is on a NAS mount through a `NodePV`, which pins the pod to the homelab; the database and cache are on local SSDs.
   - **Authentication**: Integrated with **Authelia** via OIDC.
 
 - **Jellyfin (Media Server)**:
@@ -139,7 +125,6 @@ The cluster hosts a variety of user-facing applications, each with tailored infr
 
 ### Utility & Specialized Apps
 
-- **Spoolman**: Manages 3D printing filament inventory, integrated with the cluster's database and ingress.
 - **Hath (Hentai@Home)**: A specialized client for a distributed image hosting network, utilizing cluster storage and networking.
 - **Genshin Everyday**: An automation service for daily tasks in Genshin Impact.
 

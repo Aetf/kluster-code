@@ -5,7 +5,6 @@ import * as kx from "@pulumi/kubernetesx";
 import * as crds from "#src/crds";
 import { NamespaceProbe, HelmChart, SealedSecret } from "#src/utils";
 import LocalPathProvisioner from "#src/local-path";
-import { JuiceFs } from "#src/juicefs";
 
 import { FrontendCertificate, FrontendCertificateArgs, BackendCertificate, BackendCertificateArgs } from "./certs";
 import { nodes, Nodes } from "./nodes";
@@ -39,7 +38,6 @@ export class BaseCluster extends pulumi.ComponentResource<BaseClusterArgs> {
     public readonly localStorageClass!: k8s.storage.v1.StorageClass;
     public readonly localStableStorageClass!: k8s.storage.v1.StorageClass;
     public readonly localScratchStorageClass!: k8s.storage.v1.StorageClass;
-    public readonly jfsStorageClass!: pulumi.Output<k8s.storage.v1.StorageClass>;
 
     constructor(name: string, args: BaseClusterArgs, opts?: pulumi.ComponentResourceOptions) {
         super("kluster:BaseCluster", name, args, opts);
@@ -85,13 +83,6 @@ export class BaseCluster extends pulumi.ComponentResource<BaseClusterArgs> {
         this.localStorageClass = lpp.storageClass;
         this.localStableStorageClass = lpp.storageClassStable;
         this.localScratchStorageClass = lpp.storageClassScratch;
-
-        const jfs = new JuiceFs("juicefs", {
-            namespace,
-            storageClass: "juicefs",
-            metadataStorageClass: lpp.storageClassStable.metadata.name,
-        }, { parent: this });
-        this.jfsStorageClass = jfs.storageClass;
 
         this.rootIssuer = this.setupPrivateCA(name);
         [this.letsencryptIssuer, this.letsencryptStagingIssuer] = this.setupLetsEncrypt();

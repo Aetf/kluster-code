@@ -392,8 +392,6 @@ export class Prometheus extends pulumi.ComponentResource<PrometheusArgs> {
             host: grafanaHost,
             targetService: this.chart.service(new RegExp(`grafana`)),
             targetPort: 'http-web',
-            // Grafana will itself connect to Authelia using oauth
-            enableAuth: false,
             // Too much efforts to get probes updated to https
             enableMTls: false,
         });

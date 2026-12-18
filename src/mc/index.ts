@@ -221,8 +221,6 @@ export class Mc extends pulumi.ComponentResource<McArgs> {
             targetPort: 'dynmap',
             // Dynmap doesn't support TLS
             enableMTls: false,
-            // Dynmap is readonly data
-            enableAuth: false,
         });
     }
 }

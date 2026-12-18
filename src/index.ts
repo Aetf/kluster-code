@@ -10,12 +10,10 @@ import * as k8s from "@pulumi/kubernetes";
 import { config } from "./config";
 import { BaseCluster, NodePV } from "./base-cluster";
 import { Serving } from "./serving";
-import { Nginx } from "./nginx";
 import { Exim } from "./mail";
 import { Genshin } from "./genshin";
 import { Ukulele } from "./ukulele";
 import { Mc } from "./mc";
-import { Bt } from "./bt";
 import { Prometheus } from "./mon";
 import { IntelDevicePlugins } from "./base-cluster/intel-gpu";
 import { Jellyfin } from "./jellyfin";
@@ -25,10 +23,7 @@ import { Immich } from "./immich";
 import { EgressGateway } from "./egress";
 import { Hath } from "./hath";
 import { Service } from "./utils";
-import { Spoolman } from "./spoolman";
-import { EmailProxy } from "./emailproxy";
 import { Haos } from "./haos";
-import { GoLinks } from "./golinks";
 
 
 // All k8s providers connect using the ambient kubeconfig. We pass its *content*
@@ -116,10 +111,8 @@ function setup() {
         }],
     }, { provider: namespaced('serving-system') });
 
-    // HaOS
+    // Home Assistant, reached from inside the cluster
     const haos = new Haos("haos", {
-        serving,
-        host: 'haos.unlimited-code.works',
         externalName: 'haos.zt.unlimited-code.works',
     }, { provider: namespaced('haos') });
 
@@ -150,27 +143,6 @@ function setup() {
             name: admin.metadata.name,
             namespace: admin.metadata.namespace,
         }],
-    });
-
-    // static serving
-    const nginx = new Nginx("nginx", {
-        serving,
-        staticSites: [{
-            root: "door-jiahui",
-            hostNames: ["jiahui.love"]
-        }, {
-            root: "door-shiyu",
-            hostNames: [
-                "games.unlimitedcodeworks.xyz",
-            ]
-        }, {
-            root: "door",
-            hostNames: [
-                "game.unlimitedcodeworks.xyz"
-            ]
-        }]
-    }, {
-        provider: namespaced("nginx"),
     });
 
     // Database infrastructure
@@ -213,15 +185,6 @@ function setup() {
         accessModes: ["ReadOnlyMany"]
     }, { provider: mediaProvider });
 
-    // transmission bt with openvpn
-    if (config.enableBt) {
-        const bt = new Bt("bt", {
-            serving,
-            host: 'bt.unlimited-code.works',
-            pvc: mediaPv.pvc,
-        }, { provider: mediaProvider, });
-    }
-
     // media serving using jellyfin
     const jellyfin = new Jellyfin("jellyfin", {
         serving,
@@ -234,11 +197,8 @@ function setup() {
         pvc: mediaPv.pvc,
     }, { provider: mediaProvider });
 
-    // Photo service using Immich.
-    // The library was jfs-backed (S3), but the shared 30GiB jfs block cache is
-    // far smaller than the ~490GiB library, so cold reads went straight to S3
-    // (same story as hath-pv below). Moved to a NAS-backed NodePV on the
-    // homelab, following media-pv and hath-pv.
+    // Photo service using Immich, its library on a NAS-backed NodePV on the
+    // homelab, following media-pv.
     const immichProvider = namespaced('immich');
     const immichPv = new NodePV('immich-pv', {
         path: "/mnt/nas/Immich",
@@ -253,7 +213,6 @@ function setup() {
         authSubdomain: 'auth',
         domain: 'unlimited-code.works',
         libraryPvc: immichPv.pvc,
-        juicefsColocation: false, // pinned to homelab by the PV instead
         dbStorageClass: cluster.localStableStorageClass.metadata.name,
         cacheStorageClass: cluster.localStorageClass.metadata.name,
         drillStorageClass: cluster.localStorageClass.metadata.name,
@@ -266,10 +225,7 @@ function setup() {
     const hathEgress = new EgressGateway('hath-egress', {
         node: cluster.nodes.AetfArchVPS,
     }, { provider: hathProvider });
-    // Storage was jfs-backed (S3) until the jfs local block cache, shared and
-    // far smaller than hath's ~50GiB working set, turned most image serves into
-    // an S3 GetObject -- the dominant driver of the AWS bill. Moved to a
-    // NAS-backed NodePV, following media-pv.
+    // Its cache and data are on a NAS-backed NodePV, following media-pv.
     const hathPv = new NodePV('hath-pv', {
         path: "/mnt/nas/Hath",
         node: cluster.nodes.AetfArchHomelab,
@@ -279,31 +235,8 @@ function setup() {
     const hath = new Hath('hath', {
         base: cluster,
         dataPvc: hathPv.pvc,
-        juicefsColocation: false, // pinned to homelab by the PV instead
         egress: hathEgress,
     }, { provider: hathProvider });
-
-    const spoolman = new Spoolman("spoolman", {
-        serving,
-        host: 'spool.unlimited-code.works',
-    }, {
-        provider: namespaced("spool")
-    });
-
-    // Gmail XOAUTH2 bridge for Home Assistant's imap integration; LAN-only.
-    const emailproxy = new EmailProxy("emailproxy", {
-        base: cluster,
-    }, {
-        provider: namespaced("emailproxy")
-    });
-
-    // go/<name> shortlinks with a web UI; LAN-only via the UDM caddy.
-    const golinks = new GoLinks("golinks", {
-        base: cluster,
-        node: cluster.nodes.AetfArchHomelab,
-    }, {
-        provider: namespaced("golinks")
-    });
 }
 
 setup();

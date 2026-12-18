@@ -8,7 +8,6 @@ import { BaseCluster } from '#src/base-cluster';
 import { Redis } from '#src/redis';
 import { Serving } from '#src/serving';
 import { versions } from "#src/config";
-import { juicefsColocationAffinity } from "#src/juicefs";
 import * as jobSlotWatchdog from "./job-slot-watchdog";
 
 interface ImmichArgs {
@@ -20,17 +19,13 @@ interface ImmichArgs {
     authSubdomain: pulumi.Input<string>,
     domain: pulumi.Input<string>,
     // Library storage. Provide at least one of:
-    //  - storageClass: dynamically provision the (jfs) PVC
+    //  - storageClass: dynamically provision the PVC
     //  - libraryPvc: reuse an existing PVC (e.g. a static NodePV on a host path)
     // When both are given, libraryPvc is what gets mounted; the storageClass
     // PVC resource is still kept in the program (idle) so its state and data
     // survive for a cheap rollback during a migration observation window.
     storageClass?: pulumi.Input<string>,
     libraryPvc?: kx.PersistentVolumeClaim,
-    // Co-locate with the juicefs-redis master for metadata perf. Only
-    // relevant for a jfs-backed library; a NodePV-backed pod is already
-    // node-pinned by the PV's nodeAffinity.
-    juicefsColocation?: boolean,
     dbStorageClass: pulumi.Input<string>,
     cacheStorageClass: pulumi.Input<string>,
     // For the restore drill's throwaway cluster. Must reclaim on delete: the
@@ -168,9 +163,6 @@ export class Immich extends pulumi.ComponentResource<ImmichArgs> {
                             annotations: {
                                 "reloader.stakater.com/auto": "true",
                             },
-                            pod: {
-                                affinity: args.juicefsColocation ? juicefsColocationAffinity() : undefined,
-                            },
                             containers: {
                                 main: {
                                     env: jobSlotWatchdog.serverEnv,
@@ -231,17 +223,6 @@ export class Immich extends pulumi.ComponentResource<ImmichArgs> {
                         },
                     },
                     persistence: {
-                        // The jfs FUSE mount needs propagation so a mount-pod
-                        // restart reaches the container; pointless for a NodePV.
-                        ...(args.libraryPvc ? {} : {
-                            data: {
-                                globalMounts: [
-                                    {
-                                        mountPropagation: "HostToContainer",
-                                    }
-                                ]
-                            },
-                        }),
                         secrets: {
                             enabled: true,
                             type: 'secret',
@@ -257,9 +238,6 @@ export class Immich extends pulumi.ComponentResource<ImmichArgs> {
                 'machine-learning': {
                     controllers: {
                         main: {
-                            pod: {
-                                affinity: args.juicefsColocation ? juicefsColocationAffinity() : undefined,
-                            },
                             containers: {
                                 main: {
                                     image: {
@@ -782,10 +760,9 @@ export class Immich extends pulumi.ComponentResource<ImmichArgs> {
         serving.createFrontendService(name, {
             host,
             targetService: this.chart!.service(/server/),
-            // Immich doesn't support TLS on its own.
+            // Immich doesn't support TLS on its own; it signs in through the
+            // portal over OpenID Connect itself.
             enableMTls: false,
-            // Immich will itself connect to Authelia using OpenID Connect
-            enableAuth: false,
         });
     }
 }

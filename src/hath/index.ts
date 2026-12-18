@@ -4,7 +4,6 @@ import * as kx from "@pulumi/kubernetesx";
 import { BaseCluster } from '#src/base-cluster';
 import { SealedSecret, serviceFromDeployment } from "#src/utils";
 import { versions } from "#src/config";
-import { juicefsColocationAffinity } from "#src/juicefs";
 import { EgressGateway } from "#src/egress";
 
 interface HathArgs {
@@ -14,10 +13,6 @@ interface HathArgs {
     //  - dataPvc: reuse an existing PVC (e.g. a static NodePV on a host path)
     storageClassName?: pulumi.Input<string>,
     dataPvc?: kx.PersistentVolumeClaim,
-    // Co-locate with the juicefs-redis master for metadata perf. Only
-    // relevant for a jfs-backed instance; a NodePV-backed pod is already
-    // node-pinned by the PV's nodeAffinity.
-    juicefsColocation?: boolean,
     /**
      * Send outbound traffic through this gateway. H@H takes the source address
      * of the client's outbound RPC as its public identity and then connect
@@ -64,9 +59,6 @@ export class Hath extends pulumi.ComponentResource<HathArgs> {
             restartPolicy: 'Always',
             // Hath need to time to shut down gracefully, give it 5min
             terminationGracePeriodSeconds: 300,
-            // Place it close to jfs metadata (jfs-backed instance only; a
-            // NodePV-backed pod is already node-pinned by the PV's nodeAffinity).
-            affinity: args.juicefsColocation ? juicefsColocationAffinity() : undefined,
             securityContext: {
                 fsGroup: 1000,
                 fsGroupChangePolicy: 'OnRootMismatch',
@@ -94,7 +86,7 @@ export class Hath extends pulumi.ComponentResource<HathArgs> {
                 },
                 // The image declares /hath/{cache,data,download,log,tmp} as
                 // VOLUMEs, which shadow a single /hath mount and hide the
-                // JuiceFS cache/data. Mount each dir via subPath so the real
+                // cache/data. Mount each dir via subPath so the real
                 // data stays visible. start.sh uses --temp-dir=/hath/tmp (the
                 // old /hath/temp subdir is left orphaned; it was empty scratch).
                 volumeMounts: [
@@ -125,9 +117,8 @@ export class Hath extends pulumi.ComponentResource<HathArgs> {
                 }
             },
             // Recreate, not the default RollingUpdate. A surge replica would be
-            // a second H@H client live on the same client ID -- and when the
-            // storage moved off jfs it would also have been on the other node,
-            // serving a stale copy of the cache. Take the old pod down first;
+            // a second H@H client live on the same client ID. Take the old pod
+            // down first;
             // hath is a single instance either way, so a rolling update buys
             // nothing.
             spec: pb.asDeploymentSpec({

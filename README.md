@@ -89,24 +89,16 @@ Note that the trailing slash is important.
 - - [x] install cert-manager
     * - [x] create issuer: cluster root CA
         + they read in cert on start up and will not monitor cert change in file system
-            + nginx
-            + dashboard
             + authelia
             + nextcloud nginx frontend
             + exim
         + - [x] use [Reloader](https://github.com/stakater/Reloader) to notify and reload internal services when cert reneal
     * - [x] create issuer: let's encrypt
-    * - [x] manage cluster CA signed cert for dashboard
-        + - [x] use this cert for dashboard
-        + - [x] enable cert verify in traefik
+    * - [x] enable cert verify in traefik
 - - [x] always redirect http to https
 - - [x] investigate the usage of traefik IngressRoute CRD
     * no of too much improvement to worth it
-- - [x] static file serving
-    * - [x] mount host path pvc
 - - [x] install authelia
-    * config traefik to use auth
-    * protect dashboard with auth
 - - [x] why service name does not resolve even when under the same namespace? Have to use full name always
     * can not reproduce
 - - [x] Consider flux? (example: https://github.com/fluxcd/flux2-kustomize-helm-example)
