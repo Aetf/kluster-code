@@ -9,9 +9,9 @@ import { HelmChart, NamespaceProbe } from "#src/utils";
 interface IntelDevicePluginsArgs {
 }
 
-// PCI device id of the Arc A380 (DG2) on the homelab node, the one card the
-// GPU plugin registers and the exporter watches.
-const A380_DEVICE_ID = '0x56a5';
+// PCI device id of the homelab node's UHD 770 iGPU, the one card the GPU
+// plugin registers and the exporter watches.
+const IGPU_DEVICE_ID = '0x4680';
 
 function deleteUnusedService(obj: any, opts: pulumi.CustomResourceOptions) {
     // This service has wrong targetport spec, and causes pulumi to always
@@ -78,20 +78,18 @@ export class IntelDevicePlugins extends pulumi.ComponentResource<IntelDevicePlug
             chart: "intel-device-plugins-gpu",
             values: {
                 sharedDevNum: 5,
-                // Only the Arc A380. The homelab node also has a UHD 770 iGPU
-                // on i915, and the plugin names its resource after the driver,
-                // so both cards would land in one gpu.intel.com/i915 pool and
-                // a pod would get whichever the plugin picked. The iGPU stays
-                // out of Kubernetes; it idles in RC6 at ~0W, so it costs
-                // nothing to leave enabled.
-                //
-                // Keep the iGPU as the BIOS primary display, too. With the
-                // firmware console on the A380, simpledrm leaves a dangling
-                // /dev/dri/by-path/pci-0000:03:00.0-platform-simple-framebuffer.0-card
-                // link behind once i915 takes over; the plugin maps it into
-                // every container it hands the card to, and containerd fails
-                // them with CreateContainerError.
-                allowIDs: A380_DEVICE_ID,
+                // Only the iGPU. The plugin names its resource after the
+                // driver, so a second card on i915, such as the node's Arc
+                // A380, would land in the same gpu.intel.com/i915 pool and a
+                // pod would get whichever card the plugin picked.
+                allowIDs: IGPU_DEVICE_ID,
+                // Mount no /dev/dri/by-path links. In the chart's default,
+                // `single`, the plugin mounts every link named for the card's
+                // PCI address into each container it hands the card to. A link
+                // simpledrm leaves there once i915 takes over can dangle, which
+                // fails the container with CreateContainerError, or name the
+                // other card's node.
+                bypathMode: 'none',
             },
         }, { parent: this });
 
@@ -164,8 +162,8 @@ export class IntelDevicePlugins extends pulumi.ComponentResource<IntelDevicePlug
                             image: versions.image.intelGpuExporter,
                             // Select the card by PCI id, passed through to
                             // `intel_gpu_top -d`: cardN numbering follows probe
-                            // order and the iGPU is card0 today.
-                            args: ['--interval=5s', `--device=pci:vendor=8086,device=${A380_DEVICE_ID.replace(/^0x/, '')}`],
+                            // order, which can differ from one boot to the next.
+                            args: ['--interval=5s', `--device=pci:vendor=8086,device=${IGPU_DEVICE_ID.replace(/^0x/, '')}`],
                             ports: [{ name: 'metrics', containerPort: 9100 }],
                             securityContext: { privileged: true },
                             volumeMounts: [{ name: 'dev-dri', mountPath: '/dev/dri' }],
