@@ -131,6 +131,10 @@ export class Jellyfin extends pulumi.ComponentResource<JellyfinArgs> {
                     }
                 },
                 spec: pb.asDeploymentSpec({
+                    // The application serves from the next-generation cluster
+                    // (Aetf/kluster), so this Deployment runs no pod; its
+                    // claims stay for the way back.
+                    replicas: 0,
                     // this container uses GPU that has to be released before
                     // update
                     strategy: { type: "Recreate" },

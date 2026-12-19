@@ -75,7 +75,12 @@ export class Shoko extends pulumi.ComponentResource<ShokoArgs> {
                         "reloader.stakater.com/auto": "true"
                     }
                 },
-                spec: pb.asDeploymentSpec(),
+                spec: pb.asDeploymentSpec({
+                    // The application serves from the next-generation cluster
+                    // (Aetf/kluster), so this Deployment runs no pod; its
+                    // claims stay for the way back.
+                    replicas: 0,
+                }),
             }, { parent: this, });
 
             const service = new kx.Service(name, {
