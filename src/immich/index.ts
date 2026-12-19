@@ -157,6 +157,11 @@ export class Immich extends pulumi.ComponentResource<ImmichArgs> {
                     },
                     controllers: {
                         main: {
+                            // The application serves from the next-generation
+                            // cluster (Aetf/kluster), so this Deployment runs
+                            // no pod; its claims stay for the way back, and
+                            // its database keeps running.
+                            replicas: 0,
                             // Editing the config edits the secret in place, so
                             // nothing in the pod spec moves; reloader is what
                             // rolls the deployment onto the new settings.
@@ -238,6 +243,10 @@ export class Immich extends pulumi.ComponentResource<ImmichArgs> {
                 'machine-learning': {
                     controllers: {
                         main: {
+                            // The application serves from the next-generation
+                            // cluster (Aetf/kluster), so this Deployment runs
+                            // no pod; its claim stays for the way back.
+                            replicas: 0,
                             containers: {
                                 main: {
                                     image: {
@@ -550,6 +559,10 @@ export class Immich extends pulumi.ComponentResource<ImmichArgs> {
                 // which is billed egress. ImmichDbRestoreDrillStale below is
                 // sized to this schedule's longest gap (92 days).
                 schedule: "0 4 1 */3 *",
+                // The application serves from the next-generation cluster
+                // (Aetf/kluster), so no drill runs; this database's backups
+                // stay for the way back.
+                suspend: true,
                 concurrencyPolicy: 'Forbid',
                 failedJobsHistoryLimit: 1,
                 successfulJobsHistoryLimit: 1,
@@ -641,6 +654,10 @@ export class Immich extends pulumi.ComponentResource<ImmichArgs> {
             persistentStorageClass: metadataStorageClass,
             password: secret.asSecretKeyRef('redis_pass'),
             size: "8Gi",
+            // The application serves from the next-generation cluster
+            // (Aetf/kluster), so this Redis runs no pod; its claim stays for
+            // the way back.
+            replicas: 0,
             // This one is worth watching: it is the job queue.
             metrics: true,
             // The 50m CPU limit throttled redis into readiness-probe timeouts

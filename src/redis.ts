@@ -23,6 +23,9 @@ export interface RedisArgs {
     // scrape it. Off by default: most users of this component are small
     // session stores nobody needs a dashboard for.
     metrics?: boolean,
+    // How many pods the server's StatefulSet runs; the chart's one when unset.
+    // Zero stops the server and keeps its Service and claim.
+    replicas?: number,
 }
 
 export class Redis extends HelmChart {
@@ -31,6 +34,14 @@ export class Redis extends HelmChart {
 
     constructor(name: string, args: RedisArgs, opts?: pulumi.ComponentResourceOptions) {
         const authPassword = pulumi.output(args.password);
+        // Set on the rendered StatefulSet, because the chart takes a
+        // `master.count` of zero as no server at all and drops the Service
+        // along with it.
+        const setReplicas = (obj: any) => {
+            if (args.replicas !== undefined && obj.kind === 'StatefulSet') {
+                obj.spec.replicas = args.replicas;
+            }
+        };
         super(name, {
             namespace: args.namespace,
             chart: 'redis',
@@ -70,7 +81,8 @@ export class Redis extends HelmChart {
                         limits: { memory: "64Mi", cpu: "50m" },
                     },
                 }
-            }
+            },
+            transformations: [setReplicas],
         }, opts);
         this.masterService = this.service(/master/);
         this.authPassword = authPassword;
