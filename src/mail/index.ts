@@ -105,12 +105,7 @@ export class Exim extends pulumi.ComponentResource<EximArgs> {
                     "reloader.stakater.com/auto": "true"
                 }
             },
-            spec: pb.asDeploymentSpec({
-                // The next-generation cluster (Aetf/kluster) relays its own
-                // mail, so this Deployment runs no pod; its Service and
-                // secrets stay for the way back.
-                replicas: 0,
-            }),
+            spec: pb.asDeploymentSpec(),
         }, { parent: this });
 
         this.smtpService = serviceFromDeployment(name, deployment, {

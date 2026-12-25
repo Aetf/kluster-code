@@ -129,10 +129,6 @@ export class ImmichJobSlotWatchdog extends pulumi.ComponentResource {
         new k8s.batch.v1.CronJob(name, {
             spec: {
                 schedule: '*/10 * * * *',
-                // The application serves from the next-generation cluster
-                // (Aetf/kluster), so there is no server to watch here, and a
-                // run's pod could not be scheduled without one.
-                suspend: true,
                 concurrencyPolicy: 'Forbid',
                 failedJobsHistoryLimit: 1,
                 successfulJobsHistoryLimit: 1,

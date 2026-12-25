@@ -86,10 +86,6 @@ export class Prometheus extends pulumi.ComponentResource<PrometheusArgs> {
             values: {
                 nameOverride: name,
                 grafana: {
-                    // The next-generation cluster (Aetf/kluster) does the
-                    // monitoring, so this Deployment runs no pod; its secrets
-                    // stay for the way back.
-                    replicas: 0,
                     resources: {
                         requests: { cpu: "300m", memory: "512Mi" },
                         limits: { cpu: "300m", memory: "2Gi" },
@@ -211,10 +207,6 @@ export class Prometheus extends pulumi.ComponentResource<PrometheusArgs> {
                         ],
                     },
                     alertmanagerSpec: {
-                        // The next-generation cluster (Aetf/kluster) does the
-                        // monitoring, so the operator runs no pod of this; its
-                        // claim stays for the way back.
-                        replicas: 0,
                         secrets: [haWebhook.metadata.name],
                         storage: {
                             volumeClaimTemplate: {
@@ -268,10 +260,6 @@ export class Prometheus extends pulumi.ComponentResource<PrometheusArgs> {
                         limits: { cpu: "200m", memory: "4Gi" },
                     },
                     prometheusSpec: {
-                        // The next-generation cluster (Aetf/kluster) does the
-                        // monitoring, so the operator runs no pod of this; its
-                        // claim stays for the way back.
-                        replicas: 0,
                         // The chart default is 10d, too short to see a job
                         // backlog or a storage trend in hindsight. Note the
                         // volumeClaimTemplate below is deliberately left at
@@ -316,8 +304,6 @@ export class Prometheus extends pulumi.ComponentResource<PrometheusArgs> {
                     },
                 },
                 "kube-state-metrics": {
-                    // Nothing here scrapes it while Prometheus runs no pod.
-                    replicas: 0,
                     resources: {
                         requests: { cpu: "10m", memory: "32Mi" },
                         // Building the store for every resource kind in the
