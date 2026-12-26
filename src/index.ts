@@ -13,7 +13,6 @@ import { Serving } from "./serving";
 import { Genshin } from "./genshin";
 import { Ukulele } from "./ukulele";
 import { Mc } from "./mc";
-import { CloudNativePg } from "./postgresql";
 import { EgressGateway } from "./egress";
 import { Hath } from "./hath";
 
@@ -113,14 +112,6 @@ function setup() {
             name: admin.metadata.name,
             namespace: admin.metadata.namespace,
         }],
-    });
-
-    // The operator of CloudNativePG, which has no database here. It has to
-    // outlive the Barman plugin's Service by a deploy: it puts a finalizer on
-    // that Service and is alone in clearing it, and nothing orders the two
-    // deletes within one deploy.
-    const cnpg = new CloudNativePg("cnpg", {}, {
-        provider: namespaced("cnpg-system"),
     });
 
     // genshin everyday task
