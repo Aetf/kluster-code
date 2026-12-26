@@ -2,8 +2,6 @@ encryptionsalt: v1:7ue0/6v2seo=:v1:YUhKoJxDUT1ec/U/:7Nt1iK/T4QM6EHyull1fk9JfhfmA
 config:
   kubernetes:enableServerSideApply: "true"
   kluster-code:setupSecrets: false
-  kluster-code:smtpPassword:
-    secure: v1:+V43BCWXufREi2V+:4GWjNe3g5XS7GsqamNdMQd4TxgkmzLoVajn4bUbUKy4=
   kluster-code:staging: false
   kluster-code:enableMc: false
   kluster-code:enableUkulele: false
@@ -12,37 +10,12 @@ config:
   chart:sealed-secrets: https://bitnami.github.io/sealed-secrets:2.20.0
   chart:cert-manager: https://charts.jetstack.io:v1.21.0
   chart:reloader: https://stakater.github.io/stakater-charts:2.2.11
-  chart:intel-device-plugins-operator: https://intel.github.io/helm-charts:0.37.1
-  chart:intel-device-plugins-gpu: https://intel.github.io/helm-charts:0.37.1
-  chart:immich: https://immich-app.github.io/immich-charts:0.12.0
   chart:minecraft: https://itzg.github.io/minecraft-server-charts:4.26.3
-  chart:kube-prometheus-stack: https://prometheus-community.github.io/helm-charts:72.9.1
   chart:traefik: https://helm.traefik.io/traefik:41.7.1
-  chart:cloudnative-pg: https://cloudnative-pg.github.io/charts:0.29.0
-  chart:redis: https://charts.bitnami.com/bitnami:20.3.0
-  chart:node-feature-discovery: https://kubernetes-sigs.github.io/node-feature-discovery/charts:0.20.0
   chart:descheduler: https://kubernetes-sigs.github.io/descheduler:0.37.0
-  chart:plugin-barman-cloud: https://cloudnative-pg.github.io/charts:0.8.0
-  # bitnami delisted its pre-2025-08 tags from docker.io/bitnami; the frozen
-  # copies live under bitnamilegacy and never get new versions, so renovate
-  # cannot bump these two. Moving off them means moving off chart:redis too.
-  image:redis: docker.io/bitnamilegacy/redis:7.4.1-debian-12-r2
-  image:redisExporter: docker.io/bitnamilegacy/redis-exporter:1.75.0-debian-12-r2
   image:genshinhelper: docker.io/yindan/genshinhelper:2.1.3
   image:hath: docker.io/frosty5689/hath:1.6.5
-  image:immich: ghcr.io/immich-app/immich-server:v3.3.3
-  # Same release as image:immich, in the OpenVINO flavour -- keep the two
-  # versions in lockstep, the chart deploys them as one immich.
-  image:immichMl: ghcr.io/immich-app/immich-machine-learning:v3.3.3-openvino
-  # Wraps intel_gpu_top; the image bundles it, so this tag pins both. Note the
-  # published image tags lag the repo's git tags and drop the `v` -- v0.7.2 is a
-  # release with no image behind it.
-  image:intelGpuExporter: ghcr.io/clambin/intel-gpu-exporter:0.7.4
-  image:jellyfin: ghcr.io/jellyfin/jellyfin:10.11.4
-  image:kubectl: docker.io/alpine/k8s:1.37.0
   image:localpath: rancher/local-path-provisioner:v0.0.37
-  image:exim: docker.io/devture/exim-relay:4.94.2-r0-2
-  image:shoko: docker.io/shokoanime/server:v5.3.0
   image:yq: docker.io/mikefarah/yq:4.54.1
   image:ukulele: ghcr.io/freyacodes/ukulele:master
   image:rclone: docker.io/rclone/rclone:1.75.0

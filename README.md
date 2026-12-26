@@ -91,7 +91,6 @@ Note that the trailing slash is important.
         + they read in cert on start up and will not monitor cert change in file system
             + authelia
             + nextcloud nginx frontend
-            + exim
         + - [x] use [Reloader](https://github.com/stakater/Reloader) to notify and reload internal services when cert reneal
     * - [x] create issuer: let's encrypt
     * - [x] enable cert verify in traefik
@@ -107,9 +106,6 @@ Note that the trailing slash is important.
 - - [x] nextcloud
 - - [x] use glob to build config map for all files in a directory
     * - [x] rewrite resource to use initialize, which is async
-- - [x] use exim to consolidate email sending
-    * - [x] change authelia and nextcloud to use exim
-    * - [x] config exim to use TLS on 587
 - - [ ] properly retain authelia user database. Currently it gets reset whenever it is redeployed
     * move mariadb in nextcloud to a shared service using statefulset
         + how does statefulset's pvc template works?
@@ -119,8 +115,6 @@ Note that the trailing slash is important.
 - - [ ] check nofile: `sudo lsof | awk '{print $1 $2}' | sort | uniq -c | sort -n | tee ~/lsof.txt`
 - - [ ] load sealed secret from yaml file
 - - [x] consolidate all image/version into main index.ts for easier updating
-- - [x] add jellyfin
-    * should run on aetf-laptop only
 - - [ ] add [navidrome](https://www.navidrome.org/docs/installation/docker/)
     * keep music library on aetf-laptop
     * expose webservice
@@ -132,7 +126,6 @@ Note that the trailing slash is important.
 - - [ ] traefik websocket for jupyter
     * should be supported out of box
     * need testing
-- - [ ] use Ed25519 for dkim key
 - - [ ] renew leaf certificates when the ca cert is renewed
     * currently this has be done manually: `k cert-manager renew -A -l 'unlimited-code.works/cert-type=backend'`
     * Maybe trigger a script after renew: https://github.com/Werkspot/k8s-event-listener

@@ -10,20 +10,11 @@ import * as k8s from "@pulumi/kubernetes";
 import { config } from "./config";
 import { BaseCluster, NodePV } from "./base-cluster";
 import { Serving } from "./serving";
-import { Exim } from "./mail";
 import { Genshin } from "./genshin";
 import { Ukulele } from "./ukulele";
 import { Mc } from "./mc";
-import { Prometheus } from "./mon";
-import { IntelDevicePlugins } from "./base-cluster/intel-gpu";
-import { Jellyfin } from "./jellyfin";
-import { Shoko } from "./shoko";
-import { CloudNativePg } from "./postgresql";
-import { Immich } from "./immich";
 import { EgressGateway } from "./egress";
 import { Hath } from "./hath";
-import { Service } from "./utils";
-import { Haos } from "./haos";
 
 
 // All k8s providers connect using the ambient kubeconfig. We pass its *content*
@@ -65,24 +56,9 @@ function setup() {
         return;
     }
 
-    // intel gpu device plugin
-    const intelGPU = new IntelDevicePlugins("intel-gpu", {
-    }, {
-        provider: namespaced('intel-gpu')
-    });
-
-    // mail transfer agent
-    const mailer = new Exim("exim", {
-        base: cluster,
-        host: "unlimited-code.works",
-    }, {
-        provider: namespaced('mail-system')
-    });
-
     // serving
     const serving = new Serving("kluster-serving", {
         base: cluster,
-        smtp: mailer.smtpService,
 
         externalIPs: new pulumi.Config().requireObject<string[]>('servingExternalIPs'),
         httpPort: config.staging ? 10000 : 80,
@@ -111,24 +87,17 @@ function setup() {
         }],
     }, { provider: namespaced('serving-system') });
 
-    // Home Assistant, reached from inside the cluster
-    const haos = new Haos("haos", {
-        externalName: 'haos.zt.unlimited-code.works',
-    }, { provider: namespaced('haos') });
-
-    // monitoring
-    const prometheus = new Prometheus("prometheus", {
-        serving,
-        domain: 'unlimited-code.works',
-        subdomain: 'mon',
-        authSubdomain: 'auth',
-
-        smtp: mailer.smtpService,
-        alertEmail: 'aetf@unlimited-code.works',
-        haos: haos.service,
-    }, {
-        provider: namespaced("mon"),
-    });
+    // The claim of the Prometheus that watched this cluster is in this
+    // namespace, cold, until the 90 days that Prometheus kept its samples have
+    // passed since it stopped, on 2026-12-25. This program does not declare the
+    // claim: a StatefulSet's claim template made it. Its volume is `Retain`,
+    // set by hand, since its class makes volumes `Delete`. The claim would go
+    // with the namespace, which is protected so that the claim stays bound.
+    new k8s.core.v1.Namespace("mon", {
+        metadata: {
+            name: "mon",
+        }
+    }, { deleteBeforeReplace: true, protect: true });
 
     // admin user
     const admin = new k8s.core.v1.ServiceAccount("admin-user", {});
@@ -143,11 +112,6 @@ function setup() {
             name: admin.metadata.name,
             namespace: admin.metadata.namespace,
         }],
-    });
-
-    // Database infrastructure
-    const cnpg = new CloudNativePg("cnpg", {}, {
-        provider: namespaced("cnpg-system"),
     });
 
     // genshin everyday task
@@ -175,49 +139,6 @@ function setup() {
         });
     }
 
-    // All media goes in one namespace because otherwise they can not share the
-    // NodePV
-    const mediaProvider = namespaced("media");
-    const mediaPv = new NodePV('media-pv', {
-        path: "/mnt/nas/Media",
-        node: cluster.nodes.AetfArchHomelab,
-        capacity: "10Ti",
-        accessModes: ["ReadOnlyMany"]
-    }, { provider: mediaProvider });
-
-    // media serving using jellyfin
-    const jellyfin = new Jellyfin("jellyfin", {
-        serving,
-        host: 'tube.unlimited-code.works',
-        pvc: mediaPv.pvc,
-    }, { provider: mediaProvider });
-
-    const shoko = new Shoko("shoko", {
-        base: cluster,
-        pvc: mediaPv.pvc,
-    }, { provider: mediaProvider });
-
-    // Photo service using Immich, its library on a NAS-backed NodePV on the
-    // homelab, following media-pv.
-    const immichProvider = namespaced('immich');
-    const immichPv = new NodePV('immich-pv', {
-        path: "/mnt/nas/Immich",
-        node: cluster.nodes.AetfArchHomelab,
-        capacity: "5Ti",
-        accessModes: ["ReadWriteOnce"],
-    }, { provider: immichProvider });
-    const immich = new Immich("immich", {
-        serving,
-        host: 'photos.unlimited-code.works',
-        smtp: mailer.smtpService,
-        authSubdomain: 'auth',
-        domain: 'unlimited-code.works',
-        libraryPvc: immichPv.pvc,
-        dbStorageClass: cluster.localStableStorageClass.metadata.name,
-        cacheStorageClass: cluster.localStorageClass.metadata.name,
-        drillStorageClass: cluster.localStorageClass.metadata.name,
-    }, { provider: immichProvider });
-
     // Hath@Home. Its public identity is the vps IP its LoadBalancer sits on,
     // so it egresses through the vps too -- which is what lets the pod be
     // scheduled on homelab, next to a disk big enough for its cache.
@@ -225,7 +146,7 @@ function setup() {
     const hathEgress = new EgressGateway('hath-egress', {
         node: cluster.nodes.AetfArchVPS,
     }, { provider: hathProvider });
-    // Its cache and data are on a NAS-backed NodePV, following media-pv.
+    // Its cache and data are on a NAS-backed NodePV.
     const hathPv = new NodePV('hath-pv', {
         path: "/mnt/nas/Hath",
         node: cluster.nodes.AetfArchHomelab,
