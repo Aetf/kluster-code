@@ -59,47 +59,6 @@ export function urlFromService(service: k8s.core.v1.Service, schema: string): pu
         });
 }
 
-/**
- * Workaround until deployment.createService allows set physical name
- * See https://github.com/pulumi/pulumi-kubernetesx/issues/52
- */
-export function serviceFromDeployment(
-    name: string,
-    d: kx.Deployment,
-    args?: Omit<kx.types.Service, 'spec'> & { spec?: kx.types.ServiceSpec }
-): Service {
-    const serviceSpec = pulumi
-        .all([d.spec.template.spec.containers, args?.spec ?? {}])
-        .apply(([containers, spec]) => {
-            const ports: Record<string, number> = {};
-            containers.forEach(container => {
-                if (container.ports) {
-                    container.ports.forEach(port => {
-                        ports[port.name] = port.containerPort;
-                    });
-                }
-            });
-            return {
-                ...spec,
-                ports: spec.ports ?? ports,
-                selector: d.spec.selector.matchLabels,
-            };
-        });
-
-    const metadata: k8s.types.input.meta.v1.ObjectMeta = {
-        namespace: d.metadata.namespace,
-        ...args?.metadata ?? {},
-    };
-    const deleteBeforeReplace = metadata.name !== undefined;
-    return new kx.Service(name, {
-        metadata,
-        spec: serviceSpec,
-    }, {
-        parent: d,
-        deleteBeforeReplace,
-    });
-}
-
 export class NamespaceProbe extends pulumi.ComponentResource {
     public readonly namespace!: pulumi.Output<string>;
 
@@ -396,28 +355,12 @@ export { NodePatch as Node } from '@pulumi/kubernetes/core/v1/nodePatch';
 declare module '@pulumi/kubernetes/core/v1/nodePatch' {
     interface NodePatch {
         /**
-         * Selector to uniquely select this node
-         */
-        readonly hostnameSelector: k8s.types.input.core.v1.NodeSelectorTerm;
-        /**
-         * `nodeSelector` map pinning a pod to this node. The blunter sibling of
-         * `hostnameSelector`, for the places that take a plain label map.
+         * `nodeSelector` map pinning a pod to this node.
          */
         readonly hostnameSelectorLabels: Record<string, pulumi.Output<string>>;
     }
 }
 const hostnamelabel = 'kubernetes.io/hostname';
-Object.defineProperty(NodePatch.prototype, 'hostnameSelector', {
-    get: function(): k8s.types.input.core.v1.NodeSelectorTerm {
-        return {
-            matchExpressions: [{
-                key: hostnamelabel,
-                operator: 'In',
-                values: [this.metadata.name],
-            }],
-        };
-    }
-});
 Object.defineProperty(NodePatch.prototype, 'hostnameSelectorLabels', {
     get: function(this: NodePatch): Record<string, pulumi.Output<string>> {
         const name: pulumi.Output<string> = this.metadata.apply(md => md.name!);

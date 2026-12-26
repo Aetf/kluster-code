@@ -110,8 +110,6 @@ Note that the trailing slash is important.
     * move mariadb in nextcloud to a shared service using statefulset
         + how does statefulset's pvc template works?
     * make authelia connect to mariadb instead of sqlite
-- - [x] run hath inside k8s
-    * note the open port
 - - [ ] check nofile: `sudo lsof | awk '{print $1 $2}' | sort | uniq -c | sort -n | tee ~/lsof.txt`
 - - [ ] load sealed secret from yaml file
 - - [x] consolidate all image/version into main index.ts for easier updating
