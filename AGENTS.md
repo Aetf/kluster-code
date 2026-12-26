@@ -49,10 +49,6 @@ This area manages external access, SSL/TLS termination, and authentication.
   - A monkey-patch for `Node` that adds its `hostnameSelector` and `hostnameSelectorLabels`.
 - **`src/crds/`**: Local copies or generated types for Custom Resource Definitions used in the project (cert-manager, sealed-secrets, etc.).
 
-## Database & State Management
-
-- **PostgreSQL (CloudNativePG)**: the **CloudNativePG** operator is installed (`src/postgresql.ts`), and no database runs on it.
-
 ## Storage Infrastructure
 
 The cluster employs a tiered storage strategy to balance performance, persistence, and scalability.
