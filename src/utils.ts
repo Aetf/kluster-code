@@ -13,14 +13,6 @@ import * as kx from "@pulumi/kubernetesx";
 import * as crds from "#src/crds";
 import { versions } from "#src/config";
 
-// `{{{{raw}}}}...{{{{/raw}}}}` emits its body verbatim, nested `{{ }}` and all.
-// Needed wherever a static file is templated more than once -- e.g. the immich
-// config, which handlebars renders here and the sealed-secrets controller then
-// renders again as a Go template, on top of immich's own `{{y}}` placeholders.
-Handlebars.registerHelper('raw', function (this: unknown, options: Handlebars.HelperOptions) {
-    return options.fn(this);
-});
-
 export function rsplit(str: string, sep: string, maxsplit?: number) {
     const split = str.split(sep);
     maxsplit = maxsplit ?? -1;
@@ -194,12 +186,8 @@ export type StaticFilesArgs = {
 /**
  * Load static files next to `ref_file` into a `filename -> content` map,
  * optionally rendering each one as a handlebars template.
- *
- * Used by `ConfigMap` below, but also directly by anything else that needs the
- * same "config lives in a static file next to the component" convention --
- * e.g. a `SealedSecret`'s `spec.template.data`.
  */
-export function renderStaticFiles(name: string, args: StaticFilesArgs): pulumi.Output<Record<string, string>> {
+function renderStaticFiles(name: string, args: StaticFilesArgs): pulumi.Output<Record<string, string>> {
     return pulumi.output(args).apply(async args => {
         const data = await globFiles(args.data, args);
         if (args.tplVariables === undefined) {
@@ -401,45 +389,6 @@ export class FileSecret extends SealedSecret {
 
 import { Service } from "@pulumi/kubernetes/core/v1/service";
 export { Service } from "@pulumi/kubernetes/core/v1/service";
-declare module "@pulumi/kubernetes/core/v1/service" {
-    interface Service {
-        internalEndpoint(): pulumi.Output<string>;
-        port(schema?: string): pulumi.Output<number | undefined>;
-        asUrl(schema: string, urlSchema?: string): pulumi.Output<string>;
-    }
-}
-Service.prototype.internalEndpoint = function() {
-    return pulumi.interpolate`${this.metadata.name}.${this.metadata.namespace}`;
-}
-Service.prototype.port = function(schema?: string) {
-    return this.spec.apply(spec => {
-        if (schema === undefined) {
-            return spec.ports[0]?.port;
-        }
-        for (let port of spec.ports) {
-            if (port.name === schema || port.name.startsWith(schema) || port.name.endsWith(schema)) {
-                return port.port
-            }
-        }
-        return undefined;
-    });
-}
-Service.prototype.asUrl = function(portName: string, urlSchema?: string) {
-    if (urlSchema === undefined) {
-        urlSchema = portName;
-    }
-    if (urlSchema.length !== 0) {
-        urlSchema = `${urlSchema}://`
-    }
-    return pulumi.all([this.internalEndpoint(), this.port(portName)])
-        .apply(([endpoint, port]) => {
-            if (port === undefined) {
-                return `${urlSchema}${endpoint}`;
-            } else {
-                return `${urlSchema}${endpoint}:${port}`;
-            }
-        });
-}
 
 import { NodePatch } from '@pulumi/kubernetes/core/v1/nodePatch';
 export { NodePatch as Node } from '@pulumi/kubernetes/core/v1/nodePatch';

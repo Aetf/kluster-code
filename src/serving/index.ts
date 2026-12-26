@@ -3,7 +3,6 @@ import * as k8s from "@pulumi/kubernetes";
 
 import { BaseCluster, FrontendCertificate } from "#src/base-cluster";
 import { FrontendCertificateArgs } from "#src/base-cluster/certs";
-import { Service } from "#src/utils";
 import * as crds from '#src/crds';
 
 import { Traefik } from "./traefik";
@@ -20,8 +19,6 @@ export interface GatewayRef {
 
 interface ServingArgs {
     base: BaseCluster,
-    // SMPT service for sending email
-    smtp: Service,
 
     // External IP and port to listen on
     externalIPs: string[],

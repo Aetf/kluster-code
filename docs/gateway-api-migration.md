@@ -17,10 +17,7 @@ Traefik 3.7. The migration was then completed in full; the
 
 | Service                | Ingress Type | Notes                                                           |
 | :--------------------- | :----------- | :------------------------------------------------------------- |
-| **Jellyfin**           | Gateway API  | HTTPRoute + BackendTLSPolicy (mTLS).                            |
-| **Immich**             | Gateway API  | HTTPRoute, no mTLS.                                            |
-| **Grafana (mon)**      | Gateway API  | HTTPRoute.                                                     |
-| **Minecraft dynmap**   | Gateway API  | HTTPRoute.                                                     |
+| **Minecraft dynmap**   | Gateway API  | HTTPRoute. Not currently deployed.                             |
 
 ---
 
