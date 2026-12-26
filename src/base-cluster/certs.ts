@@ -6,7 +6,6 @@ import { BaseCluster } from "./base";
 
 export type ClusterCertificateSpec = Omit<crds.types.input.cert_manager.v1.CertificateSpec, 'issuerRef' | 'secretName'> & {
     secretName?: pulumi.Input<string>,
-    secretLabels?: Record<string, pulumi.Input<string>>,
     secretAnnotations?: Record<string, pulumi.Input<string>>,
     issuer: crds.cert_manager.v1.ClusterIssuer | crds.cert_manager.v1.Issuer
 };
@@ -27,7 +26,6 @@ export class ClusterCertificate extends crds.cert_manager.v1.Certificate {
                         "reloader.stakater.com/match": "true",
                         ...args.spec.secretAnnotations || {},
                     },
-                    labels: args.spec.secretLabels,
                 },
                 issuerRef: {
                     name: pulumi.output(args.spec.issuer.metadata).apply(md => md.name!),
@@ -69,11 +67,8 @@ export class ClusterCertificate extends crds.cert_manager.v1.Certificate {
 
 export interface BackendCertificateArgs {
     namespace: pulumi.Input<string>,
-    secretLabels?: Record<string, pulumi.Input<string>>,
     secretAnnotations?: Record<string, pulumi.Input<string>>,
     base?: BaseCluster,
-    createPkcs12?: boolean,
-    pkcs12?: pulumi.Input<crds.types.input.cert_manager.v1.CertificateSpecKeystoresPkcs12>;
 }
 
 /**
@@ -85,23 +80,9 @@ const BACKEND_CERT_LABELS = {
     'unlimited-code.works/cert-type': 'backend',
 };
 
-/**
- * Helm chart transformation that labels every cert-manager Certificate the
- * chart renders as a backend certificate. Use it on charts whose certificates
- * are issued by the root issuer through chart values.
- */
-export function labelBackendCertificates(obj: any, _opts: pulumi.CustomResourceOptions) {
-    if (obj.apiVersion?.startsWith('cert-manager.io/') && obj.kind === 'Certificate') {
-        obj.metadata.labels = { ...obj.metadata.labels, ...BACKEND_CERT_LABELS };
-    }
-}
-
 export class BackendCertificate extends ClusterCertificate {
     constructor(name: string, args: Omit<BackendCertificateArgs, 'base'> & { base: BaseCluster }, opts?: pulumi.CustomResourceOptions) {
         const certName = `cert-svc-${name}`;
-        const maybePkcs12 = {
-            create: true,
-        }
         super(certName, {
             metadata: {
                 labels: BACKEND_CERT_LABELS,
@@ -109,11 +90,10 @@ export class BackendCertificate extends ClusterCertificate {
             spec: {
                 dnsNames: [pulumi.interpolate`${name}.${args.namespace}`],
                 issuer: args.base.rootIssuer,
-                secretLabels: args.secretLabels,
                 secretAnnotations: args.secretAnnotations,
-                keystores: {
-                    pkcs12: args.pkcs12,
-                }
+                // No keystore. The block is there because the certificates in
+                // the cluster carry it, and leaving it out would change them.
+                keystores: {},
             }
         }, opts);
     }

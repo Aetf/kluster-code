@@ -27,7 +27,6 @@ export class BaseCluster extends pulumi.ComponentResource<BaseClusterArgs> {
     private readonly sealedSecret: HelmChart;
     private readonly certManager!: HelmChart;
     private readonly reloader!: HelmChart;
-    private readonly nfd!: HelmChart;
     private readonly descheduler!: HelmChart;
 
     public readonly nodes: Nodes;
@@ -93,26 +92,9 @@ export class BaseCluster extends pulumi.ComponentResource<BaseClusterArgs> {
             version: "0.0.129",
         }, { parent: this });
 
-        this.nfd = new HelmChart("nfd", {
-            namespace,
-            chart: "node-feature-discovery",
-            values: {
-                tls: {
-                    // Disable tls for now, the k8s built-in gRPC probe doesn't
-                    // support tls properly yet.
-                    // https://github.com/kubernetes/enhancements/issues/4939
-                    enable: false,
-                    certManager: true,
-                }
-            }
-        }, { parent: this });
-
-        // Deletes pods that an eviction or a failed device allocation left in
-        // phase Failed. Kubernetes keeps them until the cluster holds 12500
-        // terminated pods, so their controller has long replaced them while
-        // they keep KubePodNotReady firing. The run interval stays under that
-        // alert's 15m `for`, so a leftover pod is gone before it alerts; the
-        // eviction itself alerts through KubeNodeEviction / KubeNodePressure.
+        // Deletes pods that an eviction or a refused admission left in phase
+        // Failed. Kubernetes keeps them until the cluster holds 12500
+        // terminated pods, long after their controller has replaced them.
         this.descheduler = new HelmChart("descheduler", {
             namespace,
             chart: "descheduler",

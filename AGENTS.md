@@ -14,7 +14,7 @@ This project manages a k3s cluster configuration using Pulumi with the Node.js r
 
 - **`src/index.ts`**: The main entry point. It orchestrates the deployment of the base cluster, infrastructure services, and various user applications.
 - **`src/base-cluster/`**: Contains the core infrastructure setup.
-  - **`BaseCluster`**: Installs essential services: `cert-manager` (with Let's Encrypt and private CA), `sealed-secrets`, `local-path-provisioner`, `reloader`, and `node-feature-discovery`.
+  - **`BaseCluster`**: Installs essential services: `cert-manager` (with Let's Encrypt and private CA), `sealed-secrets`, `local-path-provisioner`, `reloader`, and `descheduler`.
   - **`Nodes`**: Manages cluster node information and provides selectors.
   - **`Certs`**: Handles frontend and backend certificate generation.
 
@@ -29,10 +29,6 @@ This area manages external access, SSL/TLS termination, and authentication.
   - Integrated with `reloader` to automatically restart on configuration changes.
   - Supports `ExternalName` services, allowing routing to services outside the cluster or in different namespaces.
   - Uses `BackendCertificate` for internal TLS and SNI strictness.
-
-- **Authentication**:
-  - The portal, Authelia at `auth.<domain>`, runs in the next-generation cluster (Aetf/kluster), which holds its OIDC clients in `conventions.sso.CLIENTS`.
-  - Applications that speak **OIDC** (Immich, Jellyfin, Grafana) sign in through it by its public name.
 
 - **Certificate Management**:
   - Uses `cert-manager` to automate the issuance and renewal of SSL certificates.
@@ -50,42 +46,8 @@ This area manages external access, SSL/TLS termination, and authentication.
   - `HelmChart`: Simplified Helm chart management with versioning from config.
   - `ConfigMap`: Enhanced ConfigMap with file globbing and Handlebars templating.
   - `SealedSecret`: Integration with Bitnami Sealed Secrets.
-  - Monkey-patches for `Service` and `Node` to add convenience methods like `asUrl` and `hostnameSelector`.
+  - A monkey-patch for `Node` that adds its `hostnameSelectorLabels`.
 - **`src/crds/`**: Local copies or generated types for Custom Resource Definitions used in the project (cert-manager, sealed-secrets, etc.).
-
-## Infrastructure Services
-
-## Monitoring & Observability
-
-The cluster uses the industry-standard Prometheus stack for metrics collection and visualization.
-
-- **Kube-Prometheus-Stack**:
-  - A comprehensive monitoring solution including Prometheus, Grafana, Alertmanager, and various exporters.
-  - **Prometheus**: Configured with persistent storage on `local-path-stable` and automated scraping via `ServiceMonitor` and `PodMonitor` CRDs.
-  - **Grafana**:
-    - **Authentication**: Fully integrated with **Authelia** via Generic OAuth. Users are automatically logged in based on their Authelia session, with role mapping from Authelia groups (`admins` -> `GrafanaAdmin`, `grafana-users` -> `Editor`).
-    - **Security**: Configured with `admin` credentials from a `SealedSecret` and `cookie_secure` for HTTPS.
-    - **Notifications**: Integrated with the internal **Exim** mail relay for sending alerts.
-  - **Alertmanager**: Provides alert deduplication, grouping, and routing to various receivers.
-  - **Node Exporter**: Deployed on all nodes to collect host-level metrics, with relabeling to include node names in metrics.
-  - **Admission Webhooks**: Secured using `cert-manager` with the cluster's internal private CA.
-
-## Database & State Management
-
-The cluster leverages operators and standardized Helm charts to manage stateful workloads.
-
-- **PostgreSQL (CloudNativePG)**:
-  - Managed by the **CloudNativePG** operator, which provides high availability, automated failover, and point-in-time recovery for PostgreSQL databases.
-  - Used for critical applications like **Immich**.
-  - Deployed in a standalone or clustered configuration depending on the application's requirements.
-
-- **Redis (Key-Value Store)**:
-  - A custom `Redis` component that wraps the Bitnami Redis Helm chart.
-  - Deployed in **standalone architecture** to minimize overhead while providing persistent storage.
-  - Features:
-    - Dedicated `masterService` abstraction for easy internal connectivity.
-    - Integration with `SealedSecret` for password management.
-    - Used by **Immich** for its job queue.
 
 ## Storage Infrastructure
 
@@ -98,48 +60,17 @@ The cluster employs a tiered storage strategy to balance performance, persistenc
     - `local-path-stable`: Uses `Retain` policy for important persistent data.
   - Configured with `WaitForFirstConsumer` binding mode to ensure volumes are created on the correct node where the pod is scheduled.
 
-- **Static Node PVs (`NodePV`)**:
-  - A custom abstraction for manually binding a specific host path on a specific node to a PVC.
-  - Used for large-scale data that pre-exists on nodes, such as a NAS mount for media files.
-  - Ensures pod affinity to the node where the physical data resides.
+- **The retired Prometheus's claim**:
+  - It is in the namespace `mon`, which the program declares, protected, for it alone. The program does not declare the claim, which a StatefulSet's claim template made.
+  - Its volume is `Retain`, set by hand, since `local-path` makes volumes `Delete`. The namespace is protected so that the claim stays bound. Once the data is no longer wanted, the claim, the volume and its directory on the homelab host are each removed by hand.
 
 ## Application Services
 
 The cluster hosts a variety of user-facing applications, each with tailored infrastructure requirements.
 
-### Photo & Media Management
-
-- **Immich (Photos)**:
-  - **Database**: Uses a dedicated **CloudNativePG** cluster with a custom image containing `pgvecto.rs` for AI-powered features. Backups are stored in **Google Cloud Storage (GCS)**.
-  - **Cache**: Employs a dedicated **Redis** instance for high-performance task queuing.
-  - **Storage**: The library is on a NAS mount through a `NodePV`, which pins the pod to the homelab; the database and cache are on local SSDs.
-  - **Authentication**: Integrated with **Authelia** via OIDC.
-
-- **Jellyfin (Media Server)**:
-  - **Hardware Acceleration**: Configured for **Intel GPU** passthrough (`gpu.intel.com/i915`) to enable efficient transcoding.
-  - **Networking**:
-    - **External**: Accessible via Traefik for remote access.
-    - **Internal (LAN)**: Exposed via a dedicated `LoadBalancer` service on the `homelan` pool for high-bandwidth local streaming.
-  - **Storage**: Mounts a large-scale media library via `NodePV`.
-  - **Certificate**: Uses `BackendCertificate` with **PKCS12** support for native TLS.
-
 ### Utility & Specialized Apps
 
-- **Hath (Hentai@Home)**: A specialized client for a distributed image hosting network, utilizing cluster storage and networking.
 - **Genshin Everyday**: An automation service for daily tasks in Genshin Impact.
-
-## Internal Mail Services
-
-To ensure reliable alert delivery and system notifications, the cluster maintains a centralized mail relay.
-
-- **Exim SMTP Relay**:
-  - Acts as a "smarthost" relay for all internal cluster services (e.g., Grafana).
-  - **Upstream Relay**: Configured to use **Gmail** (smtp.gmail.com:587) for final delivery, authenticated via `SealedSecret`.
-  - **Security**:
-    - **TLS**: Uses `BackendCertificate` for encrypted communication within the cluster.
-    - **DKIM**: Signed with a cluster-internal DKIM key (`ClusterCertificate`) to improve deliverability and authenticity.
-  - **Access Control**: Configured to only allow relaying from internal cluster IP ranges (`10.0.0.0/8`).
-  - **Configuration**: Uses a custom `exim.conf` managed via `ConfigMap` and integrated with `reloader` for automatic updates.
 - **Games**: Minecraft (Mc).
 
 ## Configuration Management
@@ -151,6 +82,6 @@ To ensure reliable alert delivery and system notifications, the cluster maintain
 ## Key Patterns
 
 1. **Namespacing**: Most services are deployed into dedicated namespaces using the `namespaced` helper in `index.ts`.
-2. **Component Resources**: High-level abstractions are built using `pulumi.ComponentResource` (e.g., `BaseCluster`, `Serving`, `Jellyfin`).
+2. **Component Resources**: High-level abstractions are built using `pulumi.ComponentResource` (e.g., `BaseCluster`, `Serving`, `Genshin`).
 3. **Template-based Config**: ConfigMaps are often generated from local files with template interpolation.
 4. **Physical Name Management**: Uses `deleteBeforeReplace: true` and explicit names for resources that require stable naming or have Helm naming quirks.
