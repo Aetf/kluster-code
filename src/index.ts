@@ -8,13 +8,11 @@ import * as pulumi from "@pulumi/pulumi";
 import * as k8s from "@pulumi/kubernetes";
 
 import { config } from "./config";
-import { BaseCluster, NodePV } from "./base-cluster";
+import { BaseCluster } from "./base-cluster";
 import { Serving } from "./serving";
 import { Genshin } from "./genshin";
 import { Ukulele } from "./ukulele";
 import { Mc } from "./mc";
-import { EgressGateway } from "./egress";
-import { Hath } from "./hath";
 
 
 // All k8s providers connect using the ambient kubeconfig. We pass its *content*
@@ -138,26 +136,6 @@ function setup() {
             provider: namespaced("mc"),
         });
     }
-
-    // Hath@Home. Its public identity is the vps IP its LoadBalancer sits on,
-    // so it egresses through the vps too -- which is what lets the pod be
-    // scheduled on homelab, next to a disk big enough for its cache.
-    const hathProvider = namespaced('hath');
-    const hathEgress = new EgressGateway('hath-egress', {
-        node: cluster.nodes.AetfArchVPS,
-    }, { provider: hathProvider });
-    // Its cache and data are on a NAS-backed NodePV.
-    const hathPv = new NodePV('hath-pv', {
-        path: "/mnt/nas/Hath",
-        node: cluster.nodes.AetfArchHomelab,
-        capacity: "60Gi",
-        accessModes: ["ReadWriteOnce"],
-    }, { provider: hathProvider });
-    const hath = new Hath('hath', {
-        base: cluster,
-        dataPvc: hathPv.pvc,
-        egress: hathEgress,
-    }, { provider: hathProvider });
 }
 
 setup();

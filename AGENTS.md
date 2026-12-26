@@ -46,7 +46,7 @@ This area manages external access, SSL/TLS termination, and authentication.
   - `HelmChart`: Simplified Helm chart management with versioning from config.
   - `ConfigMap`: Enhanced ConfigMap with file globbing and Handlebars templating.
   - `SealedSecret`: Integration with Bitnami Sealed Secrets.
-  - A monkey-patch for `Node` that adds its `hostnameSelector` and `hostnameSelectorLabels`.
+  - A monkey-patch for `Node` that adds its `hostnameSelectorLabels`.
 - **`src/crds/`**: Local copies or generated types for Custom Resource Definitions used in the project (cert-manager, sealed-secrets, etc.).
 
 ## Storage Infrastructure
@@ -60,11 +60,6 @@ The cluster employs a tiered storage strategy to balance performance, persistenc
     - `local-path-stable`: Uses `Retain` policy for important persistent data.
   - Configured with `WaitForFirstConsumer` binding mode to ensure volumes are created on the correct node where the pod is scheduled.
 
-- **Static Node PVs (`NodePV`)**:
-  - A custom abstraction for manually binding a specific host path on a specific node to a PVC.
-  - Used for large-scale data that pre-exists on nodes, such as hath's cache on the NAS mount.
-  - Ensures pod affinity to the node where the physical data resides.
-
 - **The retired Prometheus's claim**:
   - It is in the namespace `mon`, which the program declares, protected, for it alone. The program does not declare the claim, which a StatefulSet's claim template made.
   - Its volume is `Retain`, set by hand, since `local-path` makes volumes `Delete`. The namespace is protected so that the claim stays bound. Once the data is no longer wanted, the claim, the volume and its directory on the homelab host are each removed by hand.
@@ -75,7 +70,6 @@ The cluster hosts a variety of user-facing applications, each with tailored infr
 
 ### Utility & Specialized Apps
 
-- **Hath (Hentai@Home)**: A specialized client for a distributed image hosting network, utilizing cluster storage and networking.
 - **Genshin Everyday**: An automation service for daily tasks in Genshin Impact.
 - **Games**: Minecraft (Mc).
 
@@ -88,6 +82,6 @@ The cluster hosts a variety of user-facing applications, each with tailored infr
 ## Key Patterns
 
 1. **Namespacing**: Most services are deployed into dedicated namespaces using the `namespaced` helper in `index.ts`.
-2. **Component Resources**: High-level abstractions are built using `pulumi.ComponentResource` (e.g., `BaseCluster`, `Serving`, `Hath`).
+2. **Component Resources**: High-level abstractions are built using `pulumi.ComponentResource` (e.g., `BaseCluster`, `Serving`, `Genshin`).
 3. **Template-based Config**: ConfigMaps are often generated from local files with template interpolation.
 4. **Physical Name Management**: Uses `deleteBeforeReplace: true` and explicit names for resources that require stable naming or have Helm naming quirks.
