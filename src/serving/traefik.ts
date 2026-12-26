@@ -135,8 +135,7 @@ export class Traefik extends pulumi.ComponentResource<TraefikArgs> {
                                 // including the body, and defaults to 60s (since
                                 // traefik v2.11.2). Any upload slower than that is
                                 // cut off mid-body and surfaces to the client as a
-                                // 502 -- e.g. Immich video uploads, which reliably
-                                // died at exactly 60s.
+                                // 502.
                                 //
                                 // This has to live on the entrypoint: readTimeout is
                                 // a property of the listening socket's http.Server,
