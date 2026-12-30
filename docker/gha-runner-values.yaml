@@ -53,7 +53,7 @@ template:
     hostUsers: false
     containers:
       - name: runner
-        image: ghcr.io/aetf/gha-runner:2.337.0
+        image: ghcr.io/aetf/gha-runner:2.339.1
         imagePullPolicy: Always
         command: ["/home/runner/run.sh"]
         env:
